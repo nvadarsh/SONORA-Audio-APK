@@ -56,6 +56,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sonora.audio.model.SonoraUiState
+import com.sonora.audio.ui.theme.BeveledIconMedallion
 import com.sonora.audio.ui.theme.GlassCard
 import com.sonora.audio.ui.theme.SonoraBrandBadge
 import com.sonora.audio.ui.theme.SonoraColors
@@ -84,7 +85,7 @@ fun SettingsScreen(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         // Top Bar
@@ -96,11 +97,11 @@ fun SettingsScreen(
             Icon(Icons.Rounded.Search, null, tint = Color.White)
         }
 
-        // Pro App Header Card
+        // Pro App Header Card with 3D Vector Logo
         GlassCard(
             modifier = Modifier.fillMaxWidth(),
             theme = state.theme,
-            cornerRadius = 20.dp
+            highlighted = true
         ) {
             Row(
                 modifier = Modifier
@@ -108,33 +109,32 @@ fun SettingsScreen(
                     .padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                SonoraBrandBadge(44.dp)
+                SonoraBrandBadge(52.dp)
                 Spacer(Modifier.width(14.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text("SONORA", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                    Text("v1.2.0 Pro", color = accent, fontSize = 12.sp)
+                    Text("v1.3.0 Pro", color = accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     Text("Premium Global Audio Experience", color = SonoraColors.TextSecondary, fontSize = 11.sp)
                 }
                 Icon(Icons.Rounded.ChevronRight, null, tint = SonoraColors.TextSecondary)
             }
         }
 
-        // Settings Menu Card
+        // Settings Menu Card with Beveled Icon Medallions
         GlassCard(
             modifier = Modifier.fillMaxWidth(),
-            theme = state.theme,
-            cornerRadius = 20.dp
+            theme = state.theme
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
-                SettingsRow("Audio Engine", Icons.Rounded.Speaker) { showAudioEngineSheet = true }
+                SettingsRow("Audio Engine", Icons.Rounded.Speaker, accent) { showAudioEngineSheet = true }
                 SettingsDivider()
-                SettingsRow("Appearance", Icons.Rounded.Palette) { onNavigate("themes") }
+                SettingsRow("Appearance", Icons.Rounded.Palette, accent) { onNavigate("themes") }
                 SettingsDivider()
-                SettingsRow("External Media Bridge", Icons.Rounded.Tune) {
+                SettingsRow("External Media Bridge", Icons.Rounded.Tune, accent) {
                     context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
                 }
                 SettingsDivider()
-                SettingsRow("TWS Studio", Icons.Rounded.Headphones) { onNavigate("tws") }
+                SettingsRow("TWS Studio", Icons.Rounded.Headphones, accent) { onNavigate("tws") }
                 SettingsDivider()
                 SettingsToggleRow(
                     title = "Persistent Engine Notification",
@@ -144,16 +144,16 @@ fun SettingsScreen(
                     onCheckedChange = onTogglePersistentNotification
                 )
                 SettingsDivider()
-                SettingsRow("Backup & Restore (JSON)", Icons.Rounded.Backup) {
+                SettingsRow("Backup & Restore (JSON)", Icons.Rounded.Backup, accent) {
                     restoreError = null
                     showBackupDialog = true
                 }
                 SettingsDivider()
-                SettingsRow("About App", Icons.Rounded.Info) {
-                    Toast.makeText(context, "SONORA Global Audio Engine v1.2.0 Pro", Toast.LENGTH_SHORT).show()
+                SettingsRow("About App", Icons.Rounded.Info, accent) {
+                    Toast.makeText(context, "SONORA Global Audio Engine v1.3.0 Pro", Toast.LENGTH_SHORT).show()
                 }
                 SettingsDivider()
-                SettingsRow("Privacy Policy", Icons.Rounded.PrivacyTip) {
+                SettingsRow("Privacy Policy", Icons.Rounded.PrivacyTip, accent) {
                     Toast.makeText(context, "Offline DSP — audio stays on your device", Toast.LENGTH_SHORT).show()
                 }
             }
@@ -162,8 +162,7 @@ fun SettingsScreen(
         // Footer Card
         GlassCard(
             modifier = Modifier.fillMaxWidth(),
-            theme = state.theme,
-            cornerRadius = 20.dp
+            theme = state.theme
         ) {
             Column(
                 modifier = Modifier
@@ -285,7 +284,7 @@ fun SettingsScreen(
                         restoreError = null
                         showBackupDialog = false
                     } else {
-                        restoreError = "Invalid JSON format. Must include a non-empty \"gains\" array."
+                        restoreError = "Invalid JSON format. Must include a non-empty "gains" array."
                     }
                 }) {
                     Text("Restore", color = accent)
@@ -301,16 +300,16 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun SettingsRow(title: String, icon: ImageVector, onClick: () -> Unit) {
+private fun SettingsRow(title: String, icon: ImageVector, accent: Color, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onClick() }
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(horizontal = 14.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(icon, null, tint = Color.White, modifier = Modifier.size(20.dp))
-        Spacer(Modifier.width(14.dp))
+        BeveledIconMedallion(icon = icon, size = 34.dp, iconSize = 17.dp, accent = accent)
+        Spacer(Modifier.width(12.dp))
         Text(title, color = Color.White, fontSize = 14.sp, modifier = Modifier.weight(1f))
         Icon(Icons.Rounded.ChevronRight, null, tint = SonoraColors.TextSecondary, modifier = Modifier.size(18.dp))
     }
@@ -327,16 +326,16 @@ private fun SettingsToggleRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(icon, null, tint = Color.White, modifier = Modifier.size(20.dp))
-        Spacer(Modifier.width(14.dp))
+        BeveledIconMedallion(icon = icon, size = 34.dp, iconSize = 17.dp, accent = accent, highlighted = checked)
+        Spacer(Modifier.width(12.dp))
         Text(title, color = Color.White, fontSize = 14.sp, modifier = Modifier.weight(1f))
         Switch(
             checked = checked,
             onCheckedChange = onCheckedChange,
-            colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = accent.copy(alpha = 0.45f))
+            colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = accent.copy(alpha = 0.50f))
         )
     }
 }

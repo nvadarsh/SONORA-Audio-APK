@@ -477,7 +477,7 @@ class SonoraViewModel(application: Application) : AndroidViewModel(application) 
         }
         val obj = JSONObject().apply {
             put("app", "SONORA")
-            put("version", "1.2.0")
+            put("version", "1.3.0")
             put("masterEnabled", s.masterEnabled)
             put("globalMixFallback", s.globalMixFallback)
             put("preset", s.activePresetName)

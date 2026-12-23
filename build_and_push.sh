@@ -2,6 +2,9 @@
 set -e
 
 REPO_NAME="${1:-SONORA-Global-Audio}"
+ARTIFACT_NAME="SONORA-v1.3.0-Pro-APK"
+APK_FILE="SONORA-v1.3.0-Pro.apk"
+DEST_DIR="/sdcard/Download/SONORA"
 
 echo "==> Initializing SONORA Git repository..."
 git init -b main
@@ -14,7 +17,7 @@ if [ -z "$(git config --global user.email)" ]; then
 fi
 
 git add .
-git commit -m "Update v1.2.0: Fix Home banner, TWS Normal toggle, Customization tabs & styles, Visualizer slider, insets, dynamic receiver & media callback" || true
+git commit -m "Update v1.3.0 Pro: Pure Compose 3D knobs, beveled tiles, Visualizer wave ribbon/dropdown/fullscreen, XML vector branding, Node 24 CI" || true
 
 if git remote get-url origin >/dev/null 2>&1; then
   echo "==> Pushing to existing origin..."
@@ -24,15 +27,41 @@ else
   gh repo create "$REPO_NAME" --public --source=. --remote=origin --push
 fi
 
-echo "==> Triggered GitHub Actions APK build! Watching progress..."
-sleep 4
-gh run watch || true
+echo "==> Triggered GitHub Actions APK build! Waiting for run ID..."
+sleep 6
+RUN_ID="$(gh run list --branch main --limit 1 --json databaseId --jq '.[0].databaseId' || true)"
 
-echo "==> Downloading APK to /sdcard/Download/SONORA ..."
-mkdir -p /sdcard/Download/SONORA
-gh run download --dir /sdcard/Download/SONORA || true
-APK_FOUND="$(find /sdcard/Download/SONORA -name '*.apk' | head -n 1 || true)"
-if [ -n "$APK_FOUND" ] && [ "$APK_FOUND" != "/sdcard/Download/SONORA/SONORA-v1.2.0-Pro.apk" ]; then
-  cp -f "$APK_FOUND" /sdcard/Download/SONORA/SONORA-v1.2.0-Pro.apk
+if [ -n "$RUN_ID" ]; then
+  echo "==> Watching workflow run $RUN_ID..."
+  gh run watch "$RUN_ID" --exit-status
+else
+  echo "==> Watching latest workflow run..."
+  gh run watch --exit-status
 fi
-echo "Done! Check /sdcard/Download/SONORA/SONORA-v1.2.0-Pro.apk"
+
+echo "==> Downloading $ARTIFACT_NAME non-interactively to $DEST_DIR ..."
+mkdir -p "$DEST_DIR"
+rm -f "$DEST_DIR/$APK_FILE"
+
+if [ -n "$RUN_ID" ]; then
+  gh run download "$RUN_ID" -n "$ARTIFACT_NAME" --dir "$DEST_DIR" || true
+fi
+
+APK_FOUND="$(find "$DEST_DIR" -name '*.apk' -type f | head -n 1 || true)"
+if [ -z "$APK_FOUND" ]; then
+  echo "==> Falling back to latest GitHub Release download..."
+  gh release download latest --pattern '*.apk' --dir "$DEST_DIR" --clobber || true
+  APK_FOUND="$(find "$DEST_DIR" -name '*.apk' -type f | head -n 1 || true)"
+fi
+
+if [ -n "$APK_FOUND" ] && [ "$APK_FOUND" != "$DEST_DIR/$APK_FILE" ]; then
+  cp -f "$APK_FOUND" "$DEST_DIR/$APK_FILE"
+fi
+
+if [ -f "$DEST_DIR/$APK_FILE" ]; then
+  echo "==> Done! APK saved to $DEST_DIR/$APK_FILE"
+  ls -lh "$DEST_DIR/$APK_FILE"
+else
+  echo "==> Warning: APK file not found in $DEST_DIR. Check GitHub Releases."
+  exit 1
+fi

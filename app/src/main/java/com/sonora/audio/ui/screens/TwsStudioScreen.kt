@@ -1,5 +1,6 @@
 package com.sonora.audio.ui.screens
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -19,13 +20,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.BluetoothAudio
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.material.icons.rounded.GraphicEq
-import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.HorizontalRule
 import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.RestartAlt
@@ -43,13 +42,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sonora.audio.model.SonoraUiState
 import com.sonora.audio.model.TwsDeviceProfile
+import com.sonora.audio.ui.theme.BeveledIconMedallion
 import com.sonora.audio.ui.theme.GlassCard
 import com.sonora.audio.ui.theme.PillTab
 import com.sonora.audio.ui.theme.SonoraBrandBadge
@@ -96,30 +104,28 @@ fun TwsStudioScreen(
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Header
+        // Header with 3D Vector Logo & Search Button
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            SonoraBrandBadge(32.dp)
+            SonoraBrandBadge(36.dp)
             Spacer(Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text("TWS Studio", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 Text("Perfect Sound for Your Buds", color = SonoraColors.TextSecondary, fontSize = 11.sp)
             }
-            IconButton(
+            BeveledIconMedallion(
+                icon = if (showSearch) Icons.Rounded.Close else Icons.Rounded.Search,
+                size = 36.dp,
+                iconSize = 18.dp,
+                accent = accent,
+                highlighted = showSearch,
                 onClick = {
                     showSearch = !showSearch
                     if (!showSearch) searchQuery = ""
-                },
-                modifier = Modifier.size(34.dp)
-            ) {
-                Icon(
-                    imageVector = if (showSearch) Icons.Rounded.Close else Icons.Rounded.Search,
-                    contentDescription = "Search",
-                    tint = Color.White
-                )
-            }
+                }
+            )
         }
 
         if (showSearch) {
@@ -132,7 +138,7 @@ fun TwsStudioScreen(
             )
         }
 
-        // Connected TWS Hero Card
+        // Connected TWS Hero Card with Crisp Vector 3D Earbuds + Charging Case
         GlassCard(
             modifier = Modifier.fillMaxWidth(),
             theme = state.theme,
@@ -141,25 +147,9 @@ fun TwsStudioScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(16.dp),
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(54.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(Color.White.copy(alpha = 0.06f))
-                        .border(1.dp, SonoraColors.Hairline, RoundedCornerShape(16.dp)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = if (state.connectedDevice.isBluetooth) Icons.Rounded.BluetoothAudio else Icons.Rounded.Headphones,
-                        contentDescription = null,
-                        tint = accent,
-                        modifier = Modifier.size(28.dp)
-                    )
-                }
-                Spacer(Modifier.width(14.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = displayDeviceName,
@@ -169,7 +159,7 @@ fun TwsStudioScreen(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    Spacer(Modifier.height(4.dp))
+                    Spacer(Modifier.height(5.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(
                             modifier = Modifier
@@ -193,7 +183,7 @@ fun TwsStudioScreen(
                         )
                     }
                     if (!isNormalActive) {
-                        Spacer(Modifier.height(8.dp))
+                        Spacer(Modifier.height(10.dp))
                         Row(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(50))
@@ -213,6 +203,16 @@ fun TwsStudioScreen(
                             )
                         }
                     }
+                }
+
+                Spacer(Modifier.width(8.dp))
+
+                // Pure Compose Vector 3D Earbuds & Open Case Render
+                Canvas(modifier = Modifier.size(width = 112.dp, height = 94.dp)) {
+                    drawTwsEarbudsVector(
+                        accent = accent,
+                        isConnected = state.connectedDevice.isBluetooth
+                    )
                 }
             }
         }
@@ -253,12 +253,12 @@ fun TwsStudioScreen(
                                 GlassCard(
                                     modifier = Modifier
                                         .weight(1f)
-                                        .height(82.dp),
+                                        .height(84.dp),
                                     theme = state.theme,
                                     highlighted = active,
                                     onClick = { onSelectQuickMode(title) }
                                 ) {
-                                    Box(modifier = Modifier.fillMaxSize().padding(12.dp)) {
+                                    Box(modifier = Modifier.fillMaxSize().padding(11.dp)) {
                                         if (active) {
                                             Icon(
                                                 Icons.Rounded.CheckCircle,
@@ -271,11 +271,17 @@ fun TwsStudioScreen(
                                             modifier = Modifier.align(Alignment.CenterStart),
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
-                                            Icon(icon, null, tint = Color.White, modifier = Modifier.size(22.dp))
-                                            Spacer(Modifier.width(10.dp))
+                                            BeveledIconMedallion(
+                                                icon = icon,
+                                                size = 36.dp,
+                                                iconSize = 18.dp,
+                                                accent = accent,
+                                                highlighted = active
+                                            )
+                                            Spacer(Modifier.width(9.dp))
                                             Column {
-                                                Text(title, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                                                Text(sub, color = SonoraColors.TextSecondary, fontSize = 10.sp)
+                                                Text(title, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                                                Text(sub, color = SonoraColors.TextSecondary, fontSize = 10.sp, maxLines = 1)
                                             }
                                         }
                                     }
@@ -285,7 +291,7 @@ fun TwsStudioScreen(
                     }
                 }
 
-                // Curated Earbuds Profiles Header + Normal reset chip
+                // Curated Earbuds Profiles Header
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
@@ -369,6 +375,7 @@ fun TwsStudioScreen(
                         EqCurveCanvas(
                             gains = state.bandGains,
                             accent = accent,
+                            showVerticalGrid = true,
                             modifier = Modifier.fillMaxWidth().height(110.dp)
                         )
                         if (!isNormalActive) {
@@ -435,6 +442,150 @@ fun TwsStudioScreen(
         }
         Spacer(Modifier.height(10.dp))
     }
+}
+
+/**
+ * Pure Compose vector 3D wireless earbuds perched inside a glossy open charging case.
+ */
+private fun DrawScope.drawTwsEarbudsVector(accent: Color, isConnected: Boolean) {
+    val w = size.width
+    val h = size.height
+
+    // Soft ambient studio glow
+    drawCircle(
+        brush = Brush.radialGradient(
+            listOf(accent.copy(alpha = 0.28f), Color.Transparent),
+            center = Offset(w * 0.54f, h * 0.52f),
+            radius = w * 0.58f
+        ),
+        radius = w * 0.58f,
+        center = Offset(w * 0.54f, h * 0.52f)
+    )
+
+    // Floor contact shadow
+    drawOval(
+        color = Color.Black.copy(alpha = 0.55f),
+        topLeft = Offset(w * 0.14f, h * 0.85f),
+        size = Size(w * 0.72f, h * 0.11f)
+    )
+
+    // Left Earbud (white pearl dome + glossy dark stem accent)
+    rotate(degrees = -16f, pivot = Offset(w * 0.34f, h * 0.38f)) {
+        // Stem
+        drawRoundRect(
+            brush = Brush.horizontalGradient(listOf(Color(0xFFE2E8F0), Color(0xFFFFFFFF), Color(0xFF94A3B8))),
+            topLeft = Offset(w * 0.29f, h * 0.32f),
+            size = Size(w * 0.095f, h * 0.34f),
+            cornerRadius = CornerRadius(8f, 8f)
+        )
+        // Earbud dark accent band
+        drawRoundRect(
+            color = Color(0xFF1E293B),
+            topLeft = Offset(w * 0.305f, h * 0.35f),
+            size = Size(w * 0.065f, h * 0.14f),
+            cornerRadius = CornerRadius(5f, 5f)
+        )
+        // Rounded glossy head
+        drawOval(
+            brush = Brush.radialGradient(
+                listOf(Color(0xFFFFFFFF), Color(0xFFCBD5E1), Color(0xFF64748B)),
+                center = Offset(w * 0.31f, h * 0.22f),
+                radius = w * 0.20f
+            ),
+            topLeft = Offset(w * 0.20f, h * 0.16f),
+            size = Size(w * 0.26f, h * 0.21f)
+        )
+        // Ear tip silicone cap
+        drawOval(
+            color = Color(0xFF1E2430),
+            topLeft = Offset(w * 0.17f, h * 0.22f),
+            size = Size(w * 0.08f, h * 0.12f)
+        )
+    }
+
+    // Right Earbud
+    rotate(degrees = 14f, pivot = Offset(w * 0.68f, h * 0.42f)) {
+        drawRoundRect(
+            brush = Brush.horizontalGradient(listOf(Color(0xFF94A3B8), Color(0xFFFFFFFF), Color(0xFFE2E8F0))),
+            topLeft = Offset(w * 0.625f, h * 0.34f),
+            size = Size(w * 0.095f, h * 0.32f),
+            cornerRadius = CornerRadius(8f, 8f)
+        )
+        drawRoundRect(
+            color = Color(0xFF1E293B),
+            topLeft = Offset(w * 0.64f, h * 0.37f),
+            size = Size(w * 0.065f, h * 0.13f),
+            cornerRadius = CornerRadius(5f, 5f)
+        )
+        drawOval(
+            brush = Brush.radialGradient(
+                listOf(Color(0xFFFFFFFF), Color(0xFFCBD5E1), Color(0xFF64748B)),
+                center = Offset(w * 0.68f, h * 0.25f),
+                radius = w * 0.20f
+            ),
+            topLeft = Offset(w * 0.54f, h * 0.20f),
+            size = Size(w * 0.26f, h * 0.21f)
+        )
+        drawOval(
+            color = Color(0xFF1E2430),
+            topLeft = Offset(w * 0.75f, h * 0.26f),
+            size = Size(w * 0.08f, h * 0.12f)
+        )
+    }
+
+    // Open Charging Case Recessed Dark Interior Top Lip
+    drawRoundRect(
+        color = Color(0xFF1A202E),
+        topLeft = Offset(w * 0.14f, h * 0.49f),
+        size = Size(w * 0.72f, h * 0.12f),
+        cornerRadius = CornerRadius(14f, 14f)
+    )
+
+    // Charging Case Body (glossy pearl silver-white with 3D cylindrical lighting)
+    drawRoundRect(
+        brush = Brush.horizontalGradient(
+            listOf(Color(0xFF8B96A8), Color(0xFFEAF0F7), Color(0xFFFFFFFF), Color(0xFFCBD5E1), Color(0xFF64748B))
+        ),
+        topLeft = Offset(w * 0.13f, h * 0.52f),
+        size = Size(w * 0.74f, h * 0.38f),
+        cornerRadius = CornerRadius(24f, 24f)
+    )
+    // Specular rim along case front top lip
+    drawLine(
+        brush = Brush.horizontalGradient(
+            listOf(Color.Transparent, Color.White, Color.Transparent)
+        ),
+        start = Offset(w * 0.18f, h * 0.54f),
+        end = Offset(w * 0.82f, h * 0.54f),
+        strokeWidth = 2.6f,
+        cap = StrokeCap.Round
+    )
+    // Center thumb notch
+    drawRoundRect(
+        color = Color(0xFF94A3B8).copy(alpha = 0.72f),
+        topLeft = Offset(w * 0.41f, h * 0.525f),
+        size = Size(w * 0.18f, h * 0.036f),
+        cornerRadius = CornerRadius(6f, 6f)
+    )
+    // Case status LED indicator
+    drawCircle(
+        color = if (isConnected) SonoraColors.ActiveGreen else accent,
+        radius = 3.2f,
+        center = Offset(w * 0.50f, h * 0.72f)
+    )
+    drawCircle(
+        color = (if (isConnected) SonoraColors.ActiveGreen else accent).copy(alpha = 0.36f),
+        radius = 7f,
+        center = Offset(w * 0.50f, h * 0.72f)
+    )
+    // Crisp outer rim stroke
+    drawRoundRect(
+        color = Color.White.copy(alpha = 0.45f),
+        topLeft = Offset(w * 0.13f, h * 0.52f),
+        size = Size(w * 0.74f, h * 0.38f),
+        cornerRadius = CornerRadius(24f, 24f),
+        style = Stroke(width = 1.4f)
+    )
 }
 
 @Composable

@@ -1,6 +1,7 @@
 package com.sonora.audio.ui.screens
 
 import android.widget.Toast
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -28,8 +29,6 @@ import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -43,6 +42,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -51,12 +53,16 @@ import com.sonora.audio.model.DefaultCatalog
 import com.sonora.audio.model.SonoraUiState
 import com.sonora.audio.model.ThemeConfig
 import com.sonora.audio.model.UiStyleMode
+import com.sonora.audio.ui.theme.BeveledIconMedallion
 import com.sonora.audio.ui.theme.GlassCard
+import com.sonora.audio.ui.theme.MetallicHorizontalSlider
 import com.sonora.audio.ui.theme.PillTab
 import com.sonora.audio.ui.theme.SonoraColors
 import com.sonora.audio.ui.theme.backgroundNameFor
 import com.sonora.audio.ui.theme.backgroundPaletteFor
+import kotlin.math.PI
 import kotlin.math.roundToInt
+import kotlin.math.sin
 
 @Composable
 fun CustomizationScreen(
@@ -82,7 +88,12 @@ fun CustomizationScreen(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(Icons.Rounded.Palette, null, tint = Color.White, modifier = Modifier.size(22.dp))
+            BeveledIconMedallion(
+                icon = Icons.Rounded.Palette,
+                size = 36.dp,
+                iconSize = 18.dp,
+                accent = accent
+            )
             Spacer(Modifier.width(10.dp))
             Text(
                 text = "Customization",
@@ -91,16 +102,15 @@ fun CustomizationScreen(
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f)
             )
-            Icon(
-                imageVector = Icons.Rounded.RestartAlt,
-                contentDescription = "Reset Theme",
-                tint = SonoraColors.TextSecondary,
-                modifier = Modifier
-                    .size(24.dp)
-                    .clickable {
-                        onResetTheme()
-                        Toast.makeText(context, "Theme reset to defaults", Toast.LENGTH_SHORT).show()
-                    }
+            BeveledIconMedallion(
+                icon = Icons.Rounded.RestartAlt,
+                size = 36.dp,
+                iconSize = 18.dp,
+                accent = accent,
+                onClick = {
+                    onResetTheme()
+                    Toast.makeText(context, "Theme reset to defaults", Toast.LENGTH_SHORT).show()
+                }
             )
         }
 
@@ -117,7 +127,7 @@ fun CustomizationScreen(
             }
         }
 
-        // Live Preview Hero Card (mirrors selected Banner Style, UI Style & Accent)
+        // Live Preview Hero Card (mirrors 3D vector headphones, Banner Style, UI Style & Accent)
         SonoraHeroBanner(
             theme = theme,
             fftBars = state.fftBars,
@@ -128,21 +138,26 @@ fun CustomizationScreen(
 
         when (selectedSection) {
             0 -> {
-                // THEMES TAB
+                // THEMES TAB — 3D Glossy Accent Orbs
                 Text("Theme Colors", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     DefaultCatalog.accentSwatches.forEach { hex ->
+                        val c = Color(hex)
                         val selected = theme.accentHex == hex
                         Box(
                             modifier = Modifier
-                                .size(42.dp)
+                                .size(44.dp)
                                 .clip(CircleShape)
-                                .background(Color(hex))
+                                .background(
+                                    Brush.radialGradient(
+                                        listOf(Color.White.copy(alpha = 0.85f), c, c.copy(alpha = 0.55f))
+                                    )
+                                )
                                 .border(
-                                    width = if (selected) 3.dp else 1.dp,
+                                    width = if (selected) 2.6.dp else 1.dp,
                                     color = if (selected) Color.White else SonoraColors.Hairline,
                                     shape = CircleShape
                                 )
@@ -151,6 +166,7 @@ fun CustomizationScreen(
                     }
                 }
 
+                // Background Style Selector with Live Miniature Vector Silk Waves
                 Text("Background", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -158,6 +174,12 @@ fun CustomizationScreen(
                 ) {
                     (0..3).forEach { idx ->
                         val (topC, midC, botC) = backgroundPaletteFor(idx)
+                        val waveColor = when (idx) {
+                            1 -> Color(0xFF60A5FA)
+                            2 -> Color(0xFFC084FC)
+                            3 -> Color(0xFF2DD4BF)
+                            else -> Color(0xFFE2E8F0)
+                        }
                         val selected = theme.backgroundIndex == idx
                         Column(
                             modifier = Modifier
@@ -177,6 +199,16 @@ fun CustomizationScreen(
                                         shape = RoundedCornerShape(14.dp)
                                     )
                             ) {
+                                Canvas(modifier = Modifier.fillMaxSize()) {
+                                    val path = Path()
+                                    for (s in 0..16) {
+                                        val t = s / 16f
+                                        val x = t * size.width
+                                        val y = size.height * 0.56f + sin(t * PI.toFloat() * 1.8f + idx) * (size.height * 0.22f)
+                                        if (s == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                                    }
+                                    drawPath(path, waveColor.copy(alpha = 0.55f), style = Stroke(3.2f, cap = StrokeCap.Round))
+                                }
                                 if (selected) {
                                     Icon(
                                         Icons.Rounded.CheckCircle,
@@ -199,6 +231,7 @@ fun CustomizationScreen(
                     }
                 }
 
+                // UI Style Selector with Beveled Medallions
                 Text("UI Style", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -215,7 +248,7 @@ fun CustomizationScreen(
                         GlassCard(
                             modifier = Modifier
                                 .weight(1f)
-                                .height(76.dp),
+                                .height(80.dp),
                             theme = theme.copy(uiStyle = style),
                             highlighted = selected,
                             onClick = { onUpdateTheme { it.copy(uiStyle = style) } }
@@ -225,9 +258,20 @@ fun CustomizationScreen(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.Center
                             ) {
-                                Icon(icons[idx], null, tint = if (selected) accent else Color.White, modifier = Modifier.size(20.dp))
-                                Spacer(Modifier.height(4.dp))
-                                Text(style.label, color = Color.White, fontSize = 11.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal)
+                                BeveledIconMedallion(
+                                    icon = icons[idx],
+                                    size = 34.dp,
+                                    iconSize = 17.dp,
+                                    accent = accent,
+                                    highlighted = selected
+                                )
+                                Spacer(Modifier.height(5.dp))
+                                Text(
+                                    text = style.label,
+                                    color = Color.White,
+                                    fontSize = 11.sp,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
+                                )
                             }
                         }
                     }
@@ -235,13 +279,12 @@ fun CustomizationScreen(
             }
 
             1 -> {
-                // BANNERS TAB
                 Text("Home Banner Style", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 val banners = listOf(
-                    "Studio Rings" to "Centered headphones & dual glow rings",
-                    "Wave Spectrum" to "Live reactive audio equalizer bars",
+                    "Studio Headphones" to "Crisp 3D vector headphones & chrome sheen",
+                    "Wave Spectrum" to "Live reactive equalizer bars with reflection",
                     "Neon Emblem" to "High-contrast glowing pulse circle",
-                    "Minimal Obsidian" to "Clean S monogram with thin rim"
+                    "Minimal Obsidian" to "Metallic vector S logo badge"
                 )
                 banners.forEachIndexed { idx, (name, desc) ->
                     val selected = theme.bannerStyleIndex == idx
@@ -270,7 +313,6 @@ fun CustomizationScreen(
             }
 
             2 -> {
-                // LAYOUT TAB
                 Text("Home Screen Layout", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 GlassCard(modifier = Modifier.fillMaxWidth(), theme = theme) {
                     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
@@ -307,7 +349,6 @@ fun CustomizationScreen(
             }
 
             else -> {
-                // MORE TAB
                 Text("Card Geometry & Glow", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 GlassCard(modifier = Modifier.fillMaxWidth(), theme = theme) {
                     Column(
@@ -318,36 +359,44 @@ fun CustomizationScreen(
                             Text("Card Corner Radius", color = Color.White, fontSize = 13.sp)
                             Text("${theme.cardCornerRadiusDp} dp", color = accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                         }
-                        Slider(
+                        MetallicHorizontalSlider(
                             value = theme.cardCornerRadiusDp.toFloat(),
                             onValueChange = { v -> onUpdateTheme { it.copy(cardCornerRadiusDp = v.roundToInt()) } },
                             valueRange = 8f..26f,
-                            colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = accent)
+                            accent = accent
                         )
 
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text("Ambient Glow Intensity", color = Color.White, fontSize = 13.sp)
                             Text("${(theme.glowIntensity * 100).roundToInt()}%", color = accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                         }
-                        Slider(
+                        MetallicHorizontalSlider(
                             value = theme.glowIntensity,
                             onValueChange = { v -> onUpdateTheme { it.copy(glowIntensity = v.coerceIn(0f, 1f)) } },
                             valueRange = 0f..1f,
-                            colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = accent)
+                            accent = accent
                         )
                     }
                 }
             }
         }
 
-        // Clickable Apply Changes Button
+        // Clickable Apply Changes Metallic Glow Button
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(48.dp)
                 .clip(RoundedCornerShape(50))
-                .background(accent.copy(alpha = 0.20f))
-                .border(1.2.dp, accent, RoundedCornerShape(50))
+                .background(
+                    Brush.verticalGradient(
+                        listOf(accent.copy(alpha = 0.28f), accent.copy(alpha = 0.14f))
+                    )
+                )
+                .border(
+                    width = 1.3.dp,
+                    brush = Brush.linearGradient(listOf(Color.White.copy(alpha = 0.85f), accent)),
+                    shape = RoundedCornerShape(50)
+                )
                 .clickable {
                     onSaveTheme()
                     Toast.makeText(context, "Theme saved & applied!", Toast.LENGTH_SHORT).show()

@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Outer Beveled Chrome Rim -->
+    <path android:pathData="M54,4A50,50 0 1,0 54,104A50,50 0 1,0 54,4Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="14"
+                android:startY="10"
+                android:endX="94"
+                android:endY="98">
+                <item android:offset="0.0" android:color="#FFF0F4FA" />
+                <item android:offset="0.35" android:color="#FF6B7485" />
+                <item android:offset="0.7" android:color="#FF1E222B" />
+                <item android:offset="1.0" android:color="#FF9CA6B8" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Recessed Obsidian Groove -->
+    <path
+        android:fillColor="#FF0A0C10"
+        android:pathData="M54,8A46,46 0 1,0 54,100A46,46 0 1,0 54,8Z" />
+
+    <!-- Inner Brushed Gunmetal Disc -->
+    <path android:pathData="M54,11A43,43 0 1,0 54,97A43,43 0 1,0 54,11Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="38"
+                android:centerY="32"
+                android:gradientRadius="62">
+                <item android:offset="0.0" android:color="#FF313847" />
+                <item android:offset="0.55" android:color="#FF151821" />
+                <item android:offset="1.0" android:color="#FF090B0F" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Subtle Drop Shadow behind Metallic S -->
+    <path
+        android:fillColor="#80000000"
+        android:pathData="M71,36C62,28 42,29 36,39C31,47 36,55 49,58L60,61C68,63 70,69 65,74C60,79 45,80 35,73L30,80C42,89 65,89 75,77C84,66 78,53 63,50L52,47C44,45 43,41 46,38C50,34 61,35 67,41Z" />
+
+    <!-- 3D Brushed-Chrome Metallic S Swirl -->
+    <path android:pathData="M69,33C60,25 40,26 34,36C29,44 34,52 47,55L58,58C66,60 68,66 63,71C58,76 43,77 33,70L28,77C40,86 63,86 73,74C82,63 76,50 61,47L50,44C42,42 41,38 44,35C48,31 59,32 65,38Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="28"
+                android:startY="26"
+                android:endX="78"
+                android:endY="84">
+                <item android:offset="0.0" android:color="#FFFFFFFF" />
+                <item android:offset="0.28" android:color="#FFD5DDEA" />
+                <item android:offset="0.58" android:color="#FF8C97AB" />
+                <item android:offset="0.82" android:color="#FFE4ECF6" />
+                <item android:offset="1.0" android:color="#FF788296" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Specular Top Highlight Crescent -->
+    <path
+        android:fillColor="#30FFFFFF"
+        android:pathData="M24,33A42,42 0 0,1 84,33A46,24 0 0,0 24,33Z" />
+</vector>

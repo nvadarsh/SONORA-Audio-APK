@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+
+    <!-- Soft Warm Outer Glow -->
+    <path
+        android:fillColor="#26FFB703"
+        android:pathData="M24,4A20,20 0 1,0 24,44A20,20 0 1,0 24,4Z" />
+
+    <!-- Main 3D Gold Crown Body -->
+    <path android:pathData="M8,33L6,17L16.5,24L24,11.5L31.5,24L42,17L40,33Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="8"
+                android:startY="11"
+                android:endX="40"
+                android:endY="34">
+                <item android:offset="0.0" android:color="#FFFFEE88" />
+                <item android:offset="0.35" android:color="#FFFFC32B" />
+                <item android:offset="0.72" android:color="#FFCC8208" />
+                <item android:offset="1.0" android:color="#FF9A5B00" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Left & Center Gloss Facet Overlay -->
+    <path
+        android:fillColor="#48FFFFFF"
+        android:pathData="M8,33L6,17L16.5,24L24,11.5L24,33Z" />
+
+    <!-- Crown Base Metallic Band -->
+    <path android:pathData="M9.5,34.5L38.5,34.5A2,2 0 0,1 38.5,38.5L9.5,38.5A2,2 0 0,1 9.5,34.5Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="9"
+                android:startY="34"
+                android:endX="39"
+                android:endY="39">
+                <item android:offset="0.0" android:color="#FFFFDC66" />
+                <item android:offset="0.5" android:color="#FFE89C12" />
+                <item android:offset="1.0" android:color="#FF9A5B00" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- 3D Gold Orb Tips -->
+    <path android:pathData="M6,13.5A2.8,2.8 0 1,0 6,19.1A2.8,2.8 0 1,0 6,13.5Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="radial" android:centerX="5.1" android:centerY="15.2" android:gradientRadius="3.5">
+                <item android:offset="0.0" android:color="#FFFFF6B0" />
+                <item android:offset="1.0" android:color="#FFC27804" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M24,7.2A3.2,3.2 0 1,0 24,13.6A3.2,3.2 0 1,0 24,7.2Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="radial" android:centerX="23.0" android:centerY="9.2" android:gradientRadius="4.0">
+                <item android:offset="0.0" android:color="#FFFFF8C2" />
+                <item android:offset="1.0" android:color="#FFC27804" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M42,13.5A2.8,2.8 0 1,0 42,19.1A2.8,2.8 0 1,0 42,13.5Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="radial" android:centerX="41.1" android:centerY="15.2" android:gradientRadius="3.5">
+                <item android:offset="0.0" android:color="#FFFFF6B0" />
+                <item android:offset="1.0" android:color="#FFC27804" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Recessed Gem Accents -->
+    <path android:fillColor="#FFFFF0A8" android:pathData="M24,25.5L26.2,28L24,30.5L21.8,28Z" />
+</vector>

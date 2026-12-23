@@ -132,6 +132,9 @@ private fun SonoraAppShell(
                         HomeScreen(
                             state = state,
                             onNavigate = { go(it) },
+                            onBannerStyleChange = { idx ->
+                                viewModel.updateThemeConfig { it.copy(bannerStyleIndex = idx) }
+                            },
                             onTogglePlayPause = viewModel::mediaPlayPause,
                             onSkipNext = viewModel::mediaNext
                         )

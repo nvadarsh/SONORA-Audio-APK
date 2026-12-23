@@ -36,7 +36,6 @@ import androidx.compose.material.icons.rounded.Science
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material.icons.rounded.WorkspacePremium
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -44,20 +43,29 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.sonora.audio.R
 import com.sonora.audio.model.SonoraUiState
 import com.sonora.audio.model.ThemeConfig
+import com.sonora.audio.ui.theme.BeveledIconMedallion
 import com.sonora.audio.ui.theme.GlassCard
 import com.sonora.audio.ui.theme.SonoraBrandBadge
 import com.sonora.audio.ui.theme.SonoraColors
@@ -66,6 +74,7 @@ import com.sonora.audio.ui.theme.SonoraColors
 fun HomeScreen(
     state: SonoraUiState,
     onNavigate: (String) -> Unit,
+    onBannerStyleChange: (Int) -> Unit,
     onTogglePlayPause: () -> Unit,
     onSkipNext: () -> Unit
 ) {
@@ -76,14 +85,14 @@ fun HomeScreen(
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(if (theme.compactQuickGrid) 11.dp else 14.dp)
+        verticalArrangement = Arrangement.spacedBy(if (theme.compactQuickGrid) 10.dp else 13.dp)
     ) {
-        // Top Header
+        // Top Header with 3D Vector Logo & Gold Crown
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            SonoraBrandBadge(34.dp)
+            SonoraBrandBadge(38.dp)
             Spacer(Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -91,7 +100,7 @@ fun HomeScreen(
                     color = Color.White,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.2.sp
+                    letterSpacing = 1.4.sp
                 )
                 Text(
                     text = "Ultimate Audio Experience",
@@ -99,35 +108,54 @@ fun HomeScreen(
                     fontSize = 11.sp
                 )
             }
-            Icon(
-                imageVector = Icons.Rounded.WorkspacePremium,
+            Image(
+                painter = painterResource(id = R.drawable.ic_crown_gold),
                 contentDescription = "Pro",
-                tint = SonoraColors.CrownGold,
-                modifier = Modifier.size(22.dp)
+                modifier = Modifier.size(26.dp)
             )
             Spacer(Modifier.width(10.dp))
-            IconButton(
-                onClick = { onNavigate("settings") },
-                modifier = Modifier.size(34.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Settings,
-                    contentDescription = "Settings",
-                    tint = Color.White
+            BeveledIconMedallion(
+                icon = Icons.Rounded.Settings,
+                size = 36.dp,
+                iconSize = 18.dp,
+                accent = accent,
+                onClick = { onNavigate("settings") }
+            )
+        }
+
+        // Hero Banner Card + Carousel Indicator Dots
+        if (theme.showHeroBanner) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SonoraHeroBanner(
+                    theme = theme,
+                    fftBars = state.fftBars,
+                    onClick = { onNavigate("equalizer") }
                 )
+                // Interactive Banner Carousel Dots (switches between all 4 banner styles live)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    (0..3).forEach { idx ->
+                        val active = theme.bannerStyleIndex == idx
+                        Box(
+                            modifier = Modifier
+                                .padding(horizontal = 4.dp)
+                                .height(6.dp)
+                                .width(if (active) 20.dp else 6.dp)
+                                .clip(RoundedCornerShape(50))
+                                .background(
+                                    if (active) accent else Color.White.copy(alpha = 0.24f)
+                                )
+                                .clickable { onBannerStyleChange(idx) }
+                        )
+                    }
+                }
             }
         }
 
-        // Hero Banner Card (respects layout toggle + 4 live Banner Styles)
-        if (theme.showHeroBanner) {
-            SonoraHeroBanner(
-                theme = theme,
-                fftBars = state.fftBars,
-                onClick = { onNavigate("equalizer") }
-            )
-        }
-
-        // EQ Status Card
+        // EQ Status Card with Beveled Waveform Medallion
         if (theme.showEqStatusCard) {
             GlassCard(
                 modifier = Modifier.fillMaxWidth(),
@@ -140,21 +168,13 @@ fun HomeScreen(
                         .padding(14.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(46.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(accent.copy(alpha = 0.14f))
-                            .border(1.dp, accent.copy(alpha = 0.38f), RoundedCornerShape(14.dp)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.GraphicEq,
-                            contentDescription = null,
-                            tint = Color.White,
-                            modifier = Modifier.size(26.dp)
-                        )
-                    }
+                    BeveledIconMedallion(
+                        icon = Icons.Rounded.GraphicEq,
+                        size = 48.dp,
+                        iconSize = 24.dp,
+                        accent = accent,
+                        highlighted = state.masterEnabled
+                    )
                     Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
@@ -214,7 +234,7 @@ fun HomeScreen(
             )
         }
 
-        // 4x2 Quick Access Grid
+        // 4x2 Beveled 3D Quick Access Grid
         val tiles = listOf(
             Triple("Equalizer", Icons.Rounded.Equalizer, "equalizer"),
             Triple("Effects", Icons.Rounded.Tune, "equalizer"),
@@ -226,7 +246,7 @@ fun HomeScreen(
             Triple("More", Icons.Rounded.MoreHoriz, "settings")
         )
 
-        val tileHeight = if (theme.compactQuickGrid) 66.dp else 78.dp
+        val tileHeight = if (theme.compactQuickGrid) 72.dp else 84.dp
         Column(verticalArrangement = Arrangement.spacedBy(if (theme.compactQuickGrid) 8.dp else 10.dp)) {
             tiles.chunked(4).forEach { rowItems ->
                 Row(
@@ -262,9 +282,10 @@ fun HomeScreen(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(44.dp)
+                            .size(46.dp)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(Color(0xFF1D2230)),
+                            .background(Color(0xFF1A1F2C))
+                            .border(1.dp, SonoraColors.HairlineBright, RoundedCornerShape(12.dp)),
                         contentAlignment = Alignment.Center
                     ) {
                         val art = state.externalMedia.albumArt
@@ -340,10 +361,10 @@ fun SonoraHeroBanner(
             listOf(accent.copy(alpha = 0.30f), Color(0xFF0C0F18), Color(0xFF050609))
         )
         3 -> Brush.horizontalGradient(
-            listOf(Color(0xFF08090D), Color(0xFF08090D))
+            listOf(Color(0xFF08090D), Color(0xFF0D1017))
         )
         else -> Brush.horizontalGradient(
-            listOf(Color(0xFF141822), Color(0xFF090B11), accent.copy(alpha = 0.20f))
+            listOf(Color(0xFF141822), Color(0xFF0A0C12), accent.copy(alpha = 0.22f))
         )
     }
 
@@ -359,17 +380,37 @@ fun SonoraHeroBanner(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(bgBrush)
-                .padding(horizontal = 18.dp, vertical = 18.dp)
         ) {
+            // Subtle sweeping diagonal metallic light streak across banner floor
+            Canvas(modifier = Modifier.matchParentSize()) {
+                val streak = Path().apply {
+                    moveTo(size.width * 0.22f, size.height)
+                    cubicTo(
+                        size.width * 0.56f, size.height * 0.96f,
+                        size.width * 0.72f, size.height * 0.55f,
+                        size.width, size.height * 0.62f
+                    )
+                }
+                drawPath(
+                    path = streak,
+                    brush = Brush.horizontalGradient(
+                        listOf(Color.Transparent, Color.White.copy(alpha = 0.14f), accent.copy(alpha = 0.34f))
+                    ),
+                    style = Stroke(width = 6f, cap = StrokeCap.Round)
+                )
+            }
+
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 18.dp, vertical = 18.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Column(
                     modifier = Modifier
                         .weight(1f)
-                        .padding(end = 12.dp),
+                        .padding(end = 10.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Text(
@@ -390,8 +431,16 @@ fun SonoraHeroBanner(
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(50))
-                            .background(Color.White.copy(alpha = 0.12f))
-                            .border(1.dp, accent.copy(alpha = 0.70f), RoundedCornerShape(50))
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(Color.White.copy(alpha = 0.20f), Color.White.copy(alpha = 0.08f))
+                                )
+                            )
+                            .border(
+                                width = 1.dp,
+                                brush = Brush.linearGradient(listOf(Color.White.copy(alpha = 0.78f), accent)),
+                                shape = RoundedCornerShape(50)
+                            )
                             .padding(horizontal = 16.dp, vertical = 7.dp),
                         contentAlignment = Alignment.Center
                     ) {
@@ -406,26 +455,33 @@ fun SonoraHeroBanner(
                     }
                 }
 
-                // Right Visual Graphic — strictly centered inside its own square Box
+                // Right Vector Artwork — crisp pure Compose Canvas at any DPI
                 Box(
-                    modifier = Modifier.size(104.dp),
+                    modifier = Modifier.size(114.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     when (theme.bannerStyleIndex) {
                         1 -> {
-                            // Wave EQ Bars
                             Canvas(modifier = Modifier.fillMaxSize()) {
                                 val bars = 12
                                 val step = size.width / bars
                                 for (i in 0 until bars) {
                                     val amp = fftBars.getOrElse(i * 4) { 0.35f + (i % 4) * 0.14f }
                                         .coerceIn(0.18f, 0.92f)
-                                    val h = amp * size.height * 0.72f
+                                    val h = amp * size.height * 0.62f
                                     val x = i * step + step * 0.5f
                                     drawLine(
                                         brush = Brush.verticalGradient(listOf(Color.White, accent)),
-                                        start = Offset(x, size.height * 0.85f),
-                                        end = Offset(x, size.height * 0.85f - h),
+                                        start = Offset(x, size.height * 0.72f),
+                                        end = Offset(x, size.height * 0.72f - h),
+                                        strokeWidth = step * 0.48f,
+                                        cap = StrokeCap.Round
+                                    )
+                                    // Floor reflection
+                                    drawLine(
+                                        brush = Brush.verticalGradient(listOf(accent.copy(alpha = 0.35f), Color.Transparent)),
+                                        start = Offset(x, size.height * 0.76f),
+                                        end = Offset(x, size.height * 0.76f + h * 0.32f),
                                         strokeWidth = step * 0.48f,
                                         cap = StrokeCap.Round
                                     )
@@ -433,18 +489,22 @@ fun SonoraHeroBanner(
                             }
                         }
                         2 -> {
-                            // Neon Glow Emblem
                             Canvas(modifier = Modifier.fillMaxSize()) {
                                 drawCircle(
                                     brush = Brush.radialGradient(
-                                        listOf(accent.copy(alpha = 0.50f), Color.Transparent)
+                                        listOf(accent.copy(alpha = 0.52f), Color.Transparent)
                                     ),
                                     radius = size.minDimension * 0.54f
                                 )
                                 drawCircle(
-                                    color = accent,
-                                    radius = size.minDimension * 0.36f,
-                                    style = Stroke(width = 4f)
+                                    brush = Brush.linearGradient(listOf(Color.White, accent)),
+                                    radius = size.minDimension * 0.38f,
+                                    style = Stroke(width = 4.5f)
+                                )
+                                drawCircle(
+                                    color = accent.copy(alpha = 0.35f),
+                                    radius = size.minDimension * 0.28f,
+                                    style = Stroke(width = 2f)
                                 )
                             }
                             Icon(
@@ -455,49 +515,24 @@ fun SonoraHeroBanner(
                             )
                         }
                         3 -> {
-                            // Minimal Badge
-                            Box(
-                                modifier = Modifier
-                                    .size(72.dp)
-                                    .clip(CircleShape)
-                                    .border(1.5.dp, accent.copy(alpha = 0.55f), CircleShape),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = "S",
-                                    color = Color.White,
-                                    fontSize = 34.sp,
-                                    fontWeight = FontWeight.Black
-                                )
-                            }
+                            SonoraBrandBadge(size = 82.dp)
                         }
                         else -> {
-                            // Classic Centered Headphone Rings
+                            // Pure Vector 3D Studio Headphones over ambient backlight rings
                             Canvas(modifier = Modifier.fillMaxSize()) {
-                                val rMax = size.minDimension * 0.50f
                                 drawCircle(
                                     brush = Brush.radialGradient(
-                                        listOf(accent.copy(alpha = 0.30f), Color.Transparent)
+                                        listOf(accent.copy(alpha = 0.36f), Color.Transparent)
                                     ),
-                                    radius = rMax
+                                    radius = size.minDimension * 0.54f
                                 )
                                 drawCircle(
-                                    color = accent.copy(alpha = 0.48f),
-                                    radius = size.minDimension * 0.42f,
-                                    style = Stroke(width = 2.5f)
+                                    color = accent.copy(alpha = 0.32f),
+                                    radius = size.minDimension * 0.45f,
+                                    style = Stroke(width = 1.6f)
                                 )
-                                drawCircle(
-                                    color = Color.White.copy(alpha = 0.25f),
-                                    radius = size.minDimension * 0.30f,
-                                    style = Stroke(width = 1.8f)
-                                )
+                                drawStudioHeadphonesVector(accent = accent)
                             }
-                            Icon(
-                                imageVector = Icons.Rounded.Headphones,
-                                contentDescription = null,
-                                tint = Color.White.copy(alpha = 0.92f),
-                                modifier = Modifier.size(42.dp)
-                            )
                         }
                     }
                 }
@@ -506,12 +541,131 @@ fun SonoraHeroBanner(
     }
 }
 
+private fun DrawScope.drawStudioHeadphonesVector(accent: Color) {
+    val w = size.width
+    val h = size.height
+
+    // Outer Headband Arch (dark leather + chrome rim highlight)
+    val bandLeft = w * 0.16f
+    val bandTop = h * 0.10f
+    val bandSize = Size(w * 0.68f, h * 0.66f)
+    drawArc(
+        color = Color(0xFF0A0D14),
+        startAngle = 190f,
+        sweepAngle = 160f,
+        useCenter = false,
+        topLeft = Offset(bandLeft, bandTop),
+        size = bandSize,
+        style = Stroke(width = w * 0.10f, cap = StrokeCap.Round)
+    )
+    drawArc(
+        brush = Brush.horizontalGradient(
+            listOf(Color(0xFF64748B), Color(0xFFFFFFFF), Color(0xFF94A3B8), Color(0xFF334155))
+        ),
+        startAngle = 192f,
+        sweepAngle = 156f,
+        useCenter = false,
+        topLeft = Offset(bandLeft, bandTop),
+        size = bandSize,
+        style = Stroke(width = w * 0.032f, cap = StrokeCap.Round)
+    )
+
+    // Back Earcup Cushion (left, slightly recessed for 3D perspective)
+    rotate(degrees = 14f, pivot = Offset(w * 0.27f, h * 0.62f)) {
+        drawOval(
+            brush = Brush.radialGradient(
+                listOf(Color(0xFF303646), Color(0xFF0D1017)),
+                center = Offset(w * 0.25f, h * 0.56f),
+                radius = w * 0.28f
+            ),
+            topLeft = Offset(w * 0.10f, h * 0.42f),
+            size = Size(w * 0.30f, h * 0.40f)
+        )
+        drawOval(
+            color = Color(0xFF475569).copy(alpha = 0.55f),
+            topLeft = Offset(w * 0.10f, h * 0.42f),
+            size = Size(w * 0.30f, h * 0.40f),
+            style = Stroke(width = 2.2f)
+        )
+    }
+
+    // Metallic Swivel Yoke Arms
+    drawLine(
+        brush = Brush.verticalGradient(listOf(Color(0xFFE2E8F0), Color(0xFF475569))),
+        start = Offset(w * 0.77f, h * 0.36f),
+        end = Offset(w * 0.72f, h * 0.56f),
+        strokeWidth = w * 0.035f,
+        cap = StrokeCap.Round
+    )
+    drawLine(
+        brush = Brush.verticalGradient(listOf(Color(0xFFCBD5E1), Color(0xFF334155))),
+        start = Offset(w * 0.23f, h * 0.38f),
+        end = Offset(w * 0.25f, h * 0.54f),
+        strokeWidth = w * 0.030f,
+        cap = StrokeCap.Round
+    )
+
+    // Front Hero Earcup (right, glossy chrome rim + matte black sculpted shell)
+    rotate(degrees = -14f, pivot = Offset(w * 0.62f, h * 0.63f)) {
+        // Thick plush earpad rim
+        drawOval(
+            brush = Brush.linearGradient(
+                listOf(Color(0xFF1F2432), Color(0xFF07080D))
+            ),
+            topLeft = Offset(w * 0.36f, h * 0.40f),
+            size = Size(w * 0.44f, h * 0.46f)
+        )
+        // Outer metallic chrome bezel ring
+        drawOval(
+            brush = Brush.linearGradient(
+                listOf(Color(0xFFFFFFFF), Color(0xFF94A3B8), Color(0xFF1E293B), Color(0xFFE2E8F0))
+            ),
+            topLeft = Offset(w * 0.44f, h * 0.42f),
+            size = Size(w * 0.40f, h * 0.42f)
+        )
+        // Glossy obsidian earcup faceplate
+        drawOval(
+            brush = Brush.radialGradient(
+                colors = listOf(Color(0xFF3A4256), Color(0xFF11141E), Color(0xFF06070B)),
+                center = Offset(w * 0.58f, h * 0.54f),
+                radius = w * 0.26f
+            ),
+            topLeft = Offset(w * 0.47f, h * 0.45f),
+            size = Size(w * 0.34f, h * 0.36f)
+        )
+        // Subtle accent rim glow inside faceplate
+        drawOval(
+            color = accent.copy(alpha = 0.62f),
+            topLeft = Offset(w * 0.52f, h * 0.50f),
+            size = Size(w * 0.24f, h * 0.26f),
+            style = Stroke(width = 2.0f)
+        )
+        // Top-left specular curved reflection sheen
+        drawArc(
+            color = Color.White.copy(alpha = 0.48f),
+            startAngle = 200f,
+            sweepAngle = 92f,
+            useCenter = false,
+            topLeft = Offset(w * 0.49f, h * 0.47f),
+            size = Size(w * 0.30f, h * 0.32f),
+            style = Stroke(width = 3.2f, cap = StrokeCap.Round)
+        )
+    }
+
+    // Subtle soft floor contact shadow
+    drawOval(
+        color = Color.Black.copy(alpha = 0.55f),
+        topLeft = Offset(w * 0.22f, h * 0.87f),
+        size = Size(w * 0.58f, h * 0.08f)
+    )
+}
+
 @Composable
 private fun QuickTile(
     label: String,
     icon: ImageVector,
     theme: ThemeConfig,
-    height: androidx.compose.ui.unit.Dp,
+    height: Dp,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -527,25 +681,18 @@ private fun QuickTile(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Box(
-                modifier = Modifier
-                    .size(if (height < 72.dp) 28.dp else 32.dp)
-                    .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.08f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = label,
-                    tint = Color.White,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-            Spacer(Modifier.height(5.dp))
+            BeveledIconMedallion(
+                icon = icon,
+                size = if (height < 76.dp) 34.dp else 38.dp,
+                iconSize = if (height < 76.dp) 17.dp else 19.dp,
+                accent = theme.accentColor
+            )
+            Spacer(Modifier.height(6.dp))
             Text(
                 text = label,
                 color = SonoraColors.TextPrimary,
                 fontSize = 10.sp,
+                fontWeight = FontWeight.Medium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
