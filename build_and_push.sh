@@ -1,50 +1,38 @@
 #!/data/data/com.termux/files/usr/bin/bash
 set -e
 
-REPO_NAME="${1:-SONORA-Audio-APK}"
+REPO_NAME="${1:-SONORA-Global-Audio}"
 
-echo "=== SONORA GitHub Actions APK Builder ==="
-
-if ! command -v git >/dev/null 2>&1; then
-  echo "Installing git..."
-  pkg install -y git
-fi
-
-if ! command -v gh >/dev/null 2>&1; then
-  echo "Installing GitHub CLI (gh)..."
-  pkg install -y gh
-fi
-
-if ! gh auth status >/dev/null 2>&1; then
-  echo "Please log in to GitHub first:"
-  gh auth login
-fi
+echo "==> Initializing SONORA Git repository..."
+git init -b main
 
 if [ -z "$(git config --global user.name)" ]; then
-  git config --global user.name "SONORA Builder"
+  git config --global user.name "nvadarsh"
 fi
 if [ -z "$(git config --global user.email)" ]; then
-  git config --global user.email "sonora@users.noreply.github.com"
-fi
-
-if [ ! -d ".git" ]; then
-  git init -b main
+  git config --global user.email "nvadarsh@users.noreply.github.com"
 fi
 
 git add .
-git commit -m "Build SONORA APK" || true
+git commit -m "Initial build: SONORA Global Audio Enhancement Platform v1.0.0 Pro" || true
 
-if ! git remote get-url origin >/dev/null 2>&1; then
-  gh repo create "$REPO_NAME" --public --source=. --remote=origin --push
-else
+if git remote get-url origin >/dev/null 2>&1; then
+  echo "==> Pushing to existing origin..."
   git push -u origin main --force
+else
+  echo "==> Creating GitHub repo $REPO_NAME and pushing..."
+  gh repo create "$REPO_NAME" --public --source=. --remote=origin --push
 fi
 
-echo ""
-echo "Pushed! Watching GitHub Actions build..."
+echo "==> Triggered GitHub Actions APK build! Watching progress..."
 sleep 4
-gh run watch --exit-status || true
+gh run watch || true
 
-echo ""
-echo "Done! Download your APK from GitHub Releases or run:"
-echo "  gh run download -n SONORA-APK -D /sdcard/Download/SONORA"
+echo "==> Downloading APK to /sdcard/Download/SONORA ..."
+mkdir -p /sdcard/Download/SONORA
+gh run download --dir /sdcard/Download/SONORA || true
+APK_FOUND="$(find /sdcard/Download/SONORA -name '*.apk' | head -n 1 || true)"
+if [ -n "$APK_FOUND" ] && [ "$APK_FOUND" != "/sdcard/Download/SONORA/SONORA-v1.0.0-Pro.apk" ]; then
+  cp -f "$APK_FOUND" /sdcard/Download/SONORA/SONORA-v1.0.0-Pro.apk
+fi
+echo "Done! Check /sdcard/Download/SONORA/SONORA-v1.0.0-Pro.apk"

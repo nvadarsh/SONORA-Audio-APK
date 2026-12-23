@@ -1,127 +1,186 @@
 package com.sonora.audio.ui.theme
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.sonora.audio.model.ThemeConfig
+import com.sonora.audio.model.UiStyleMode
 
-enum class SurfaceMode(val label: String) {
-    DARK("Studio Dark"),
-    AMOLED("AMOLED Black"),
-    LIGHT("Studio Light")
-}
-
-enum class AccentPalette(val label: String, val primary: Long, val secondary: Long) {
-    CYAN("Cyan", 0xFF00E5FF, 0xFF7B61FF),
-    AMBER("Amber", 0xFFFFB020, 0xFFFF5F3D),
-    EMERALD("Emerald", 0xFF10E5A0, 0xFF00B4D8),
-    CRIMSON("Crimson", 0xFFFF3B7F, 0xFF8A4FFF),
-    NEBULA("Nebula", 0xFFA27BFF, 0xFF38BDF8),
-    FROST("Frost", 0xFF67E8F9, 0xFFE879F9)
-}
-
-@Immutable
-data class SonoraColors(
-    val background: Color,
-    val surface: Color,
-    val surfaceElevated: Color,
-    val accentPrimary: Color,
-    val accentSecondary: Color,
-    val textPrimary: Color,
-    val textSecondary: Color,
-    val divider: Color,
-    val isDark: Boolean
-)
-
-val LocalSonoraColors = staticCompositionLocalOf {
-    SonoraColors(
-        background = Color(0xFF090C14),
-        surface = Color(0xFF111624),
-        surfaceElevated = Color(0xFF182034),
-        accentPrimary = Color(0xFF00E5FF),
-        accentSecondary = Color(0xFF7B61FF),
-        textPrimary = Color(0xFFF3F6FA),
-        textSecondary = Color(0xFF9AA7BD),
-        divider = Color(0xFF232E45),
-        isDark = true
-    )
+object SonoraColors {
+    val Obsidian = Color(0xFF050507)
+    val DeepSlate = Color(0xFF0B0D12)
+    val CardSurface = Color(0xFF11131A)
+    val CardSurfaceLight = Color(0xFF171A24)
+    val Hairline = Color(0x28FFFFFF)
+    val HairlineActive = Color(0x88E2E8F0)
+    val TextPrimary = Color(0xFFF4F6FA)
+    val TextSecondary = Color(0xFF94A3B8)
+    val ActiveGreen = Color(0xFF4ADE80)
+    val CrownGold = Color(0xFFF5B731)
 }
 
 @Composable
 fun SonoraTheme(
-    surfaceMode: SurfaceMode,
-    accentPalette: AccentPalette,
+    themeConfig: ThemeConfig,
     content: @Composable () -> Unit
 ) {
-    val primary = Color(accentPalette.primary)
-    val secondary = Color(accentPalette.secondary)
+    val accent = themeConfig.accentColor
+    val colors = darkColorScheme(
+        primary = accent,
+        onPrimary = Color(0xFF050507),
+        background = SonoraColors.Obsidian,
+        surface = SonoraColors.CardSurface,
+        onBackground = SonoraColors.TextPrimary,
+        onSurface = SonoraColors.TextPrimary,
+        surfaceVariant = SonoraColors.CardSurfaceLight,
+        onSurfaceVariant = SonoraColors.TextSecondary
+    )
+    MaterialTheme(
+        colorScheme = colors,
+        content = content
+    )
+}
 
-    val sonoraColors = when (surfaceMode) {
-        SurfaceMode.DARK -> SonoraColors(
-            background = Color(0xFF090C14),
-            surface = Color(0xFF111624),
-            surfaceElevated = Color(0xFF182034),
-            accentPrimary = primary,
-            accentSecondary = secondary,
-            textPrimary = Color(0xFFF3F6FA),
-            textSecondary = Color(0xFF9AA7BD),
-            divider = Color(0xFF232E45),
-            isDark = true
+@Composable
+fun SonoraBackdrop(
+    theme: ThemeConfig,
+    content: @Composable BoxScope.() -> Unit
+) {
+    val topGlow = when (theme.backgroundIndex) {
+        1 -> Color(0xFF131B2E)
+        2 -> Color(0xFF1B1429)
+        3 -> Color(0xFF0D1F22)
+        else -> Color(0xFF12151E)
+    }
+    val base = if (theme.uiStyle == UiStyleMode.AMOLED) Color.Black else SonoraColors.Obsidian
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(topGlow.copy(alpha = 0.55f), base, base)
+                )
+            ),
+        content = content
+    )
+}
+
+@Composable
+fun GlassCard(
+    modifier: Modifier = Modifier,
+    theme: ThemeConfig = ThemeConfig(),
+    cornerRadius: Dp = 18.dp,
+    highlighted: Boolean = false,
+    onClick: (() -> Unit)? = null,
+    content: @Composable BoxScope.() -> Unit
+) {
+    val accent = theme.accentColor
+    val bgAlpha = when (theme.uiStyle) {
+        UiStyleMode.GLASS -> 0.52f
+        UiStyleMode.AMOLED -> 0.92f
+        UiStyleMode.NEON -> 0.78f
+        UiStyleMode.DEFAULT -> 0.84f
+    }
+    val borderColor = when {
+        highlighted -> accent.copy(alpha = 0.78f)
+        theme.uiStyle == UiStyleMode.NEON -> accent.copy(alpha = 0.42f)
+        else -> SonoraColors.Hairline
+    }
+    val shape = RoundedCornerShape(cornerRadius)
+    val baseMod = modifier
+        .clip(shape)
+        .background(
+            Brush.linearGradient(
+                listOf(
+                    SonoraColors.CardSurfaceLight.copy(alpha = bgAlpha),
+                    SonoraColors.CardSurface.copy(alpha = bgAlpha)
+                )
+            )
         )
-        SurfaceMode.AMOLED -> SonoraColors(
-            background = Color(0xFF000000),
-            surface = Color(0xFF0B0D12),
-            surfaceElevated = Color(0xFF141821),
-            accentPrimary = primary,
-            accentSecondary = secondary,
-            textPrimary = Color(0xFFF5F8FF),
-            textSecondary = Color(0xFF93A0B8),
-            divider = Color(0xFF1E2433),
-            isDark = true
-        )
-        SurfaceMode.LIGHT -> SonoraColors(
-            background = Color(0xFFF3F6FB),
-            surface = Color(0xFFFFFFFF),
-            surfaceElevated = Color(0xFFE9EFF8),
-            accentPrimary = primary,
-            accentSecondary = secondary,
-            textPrimary = Color(0xFF0E1320),
-            textSecondary = Color(0xFF53607A),
-            divider = Color(0xFFD5DFEE),
-            isDark = false
+        .border(BorderStroke(1.dp, borderColor), shape)
+        .let { if (onClick != null) it.clickable { onClick() } else it }
+
+    Box(modifier = baseMod, content = content)
+}
+
+@Composable
+fun SonoraBrandBadge(size: Dp = 32.dp) {
+    Box(
+        modifier = Modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(
+                Brush.linearGradient(
+                    listOf(Color(0xFF232836), Color(0xFF0D0F15))
+                )
+            )
+            .border(1.dp, Color(0x55FFFFFF), CircleShape),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = "S",
+            color = Color.White,
+            fontSize = (size.value * 0.55f).sp,
+            fontWeight = FontWeight.Black
         )
     }
+}
 
-    val m3Scheme = if (sonoraColors.isDark) {
-        darkColorScheme(
-            primary = primary,
-            secondary = secondary,
-            background = sonoraColors.background,
-            surface = sonoraColors.surface,
-            onPrimary = Color(0xFF06090F),
-            onBackground = sonoraColors.textPrimary,
-            onSurface = sonoraColors.textPrimary
+@Composable
+fun PillTab(
+    label: String,
+    selected: Boolean,
+    accent: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val shape = RoundedCornerShape(50)
+    Surface(
+        modifier = modifier
+            .clip(shape)
+            .clickable { onClick() },
+        shape = shape,
+        color = if (selected) accent.copy(alpha = 0.16f) else Color(0xFF11131A),
+        border = BorderStroke(
+            width = 1.dp,
+            color = if (selected) accent.copy(alpha = 0.85f) else SonoraColors.Hairline
         )
-    } else {
-        lightColorScheme(
-            primary = primary,
-            secondary = secondary,
-            background = sonoraColors.background,
-            surface = sonoraColors.surface,
-            onPrimary = Color(0xFF06090F),
-            onBackground = sonoraColors.textPrimary,
-            onSurface = sonoraColors.textPrimary
-        )
-    }
-
-    CompositionLocalProvider(LocalSonoraColors provides sonoraColors) {
-        MaterialTheme(
-            colorScheme = m3Scheme,
-            content = content
-        )
+    ) {
+        Box(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = label,
+                color = if (selected) Color.White else SonoraColors.TextSecondary,
+                fontSize = 12.sp,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
+            )
+        }
     }
 }

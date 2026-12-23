@@ -1,175 +1,271 @@
 package com.sonora.audio
 
 import android.Manifest
-import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Equalizer
-import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
-import androidx.core.content.ContextCompat
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
-import com.sonora.audio.audio.SonoraAudioEngine
-import com.sonora.audio.player.MediaStoreScanner
-import com.sonora.audio.player.PlayerViewModel
-import com.sonora.audio.ui.EffectsTab
-import com.sonora.audio.ui.EqualizerTab
-import com.sonora.audio.ui.HomeTab
-import com.sonora.audio.ui.PlayerTab
-import com.sonora.audio.ui.PresetsTab
-import com.sonora.audio.ui.SettingsSheetContent
-import com.sonora.audio.ui.VisualizerTab
-import com.sonora.audio.ui.theme.AccentPalette
-import com.sonora.audio.ui.theme.LocalSonoraColors
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import com.sonora.audio.ui.screens.CustomizationScreen
+import com.sonora.audio.ui.screens.EqualizerScreen
+import com.sonora.audio.ui.screens.HomeScreen
+import com.sonora.audio.ui.screens.NowPlayingScreen
+import com.sonora.audio.ui.screens.PresetsScreen
+import com.sonora.audio.ui.screens.SettingsScreen
+import com.sonora.audio.ui.screens.TwsStudioScreen
+import com.sonora.audio.ui.screens.VisualizerScreen
+import com.sonora.audio.ui.theme.SonoraBackdrop
+import com.sonora.audio.ui.theme.SonoraColors
 import com.sonora.audio.ui.theme.SonoraTheme
-import com.sonora.audio.ui.theme.SurfaceMode
-
-private data class NavTab(val label: String, val icon: ImageVector)
-
-private val NAV_TABS = listOf(
-    NavTab("Home", Icons.Rounded.Home),
-    NavTab("EQ", Icons.Rounded.GraphicEq),
-    NavTab("FX", Icons.Rounded.Tune),
-    NavTab("Presets", Icons.Rounded.AutoAwesome),
-    NavTab("Viz", Icons.Rounded.Equalizer),
-    NavTab("Player", Icons.Rounded.MusicNote)
-)
+import com.sonora.audio.viewmodel.SonoraViewModel
 
 class MainActivity : ComponentActivity() {
+
+    private val viewModel: SonoraViewModel by viewModels()
+
+    private val permissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) {
+        viewModel.startForegroundEngine()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { SonoraRoot() }
-    }
-}
+        requestRuntimePermissions()
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun SonoraRoot() {
-    val context = LocalContext.current
-    val playerVm: PlayerViewModel = viewModel()
-    val dspState by SonoraAudioEngine.state.collectAsStateWithLifecycle()
-    val playerState by playerVm.state.collectAsStateWithLifecycle()
-
-    var selectedTab by remember { mutableIntStateOf(0) }
-    var surfaceMode by remember { mutableStateOf(SurfaceMode.DARK) }
-    var accentPalette by remember { mutableStateOf(AccentPalette.CYAN) }
-    var batterySaver by remember { mutableStateOf(false) }
-    var showSettings by remember { mutableStateOf(false) }
-
-    val audioPermLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted -> playerVm.onPermissionResult(granted) }
-
-    val notifPermLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { }
-
-    LaunchedEffect(Unit) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) {
-            notifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        setContent {
+            val state by viewModel.uiState.collectAsStateWithLifecycle()
+            SonoraTheme(themeConfig = state.theme) {
+                SonoraAppShell(viewModel = viewModel, state = state)
+            }
         }
     }
 
-    SonoraTheme(surfaceMode = surfaceMode, accentPalette = accentPalette) {
-        val c = LocalSonoraColors.current
+    private fun requestRuntimePermissions() {
+        val perms = mutableListOf(Manifest.permission.RECORD_AUDIO)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            perms += Manifest.permission.POST_NOTIFICATIONS
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            perms += Manifest.permission.BLUETOOTH_CONNECT
+        }
+        permissionLauncher.launch(perms.toTypedArray())
+    }
+}
+
+@Composable
+private fun SonoraAppShell(
+    viewModel: SonoraViewModel,
+    state: com.sonora.audio.model.SonoraUiState
+) {
+    val navController = rememberNavController()
+    val backStack by navController.currentBackStackEntryAsState()
+    val currentRoute = backStack?.destination?.route ?: "home"
+    val showBottomBar = currentRoute in listOf("home", "equalizer", "tws", "themes", "settings")
+
+    fun go(route: String) {
+        navController.navigate(route) {
+            launchSingleTop = true
+        }
+    }
+
+    SonoraBackdrop(theme = state.theme) {
         Scaffold(
-            containerColor = c.background,
+            containerColor = Color.Transparent,
             bottomBar = {
-                NavigationBar(containerColor = c.surface) {
-                    NAV_TABS.forEachIndexed { idx, tab ->
-                        NavigationBarItem(
-                            selected = selectedTab == idx,
-                            onClick = { selectedTab = idx },
-                            icon = { Icon(tab.icon, tab.label) },
-                            label = { Text(tab.label) }
-                        )
-                    }
+                if (showBottomBar) {
+                    SonoraBottomBar(
+                        currentRoute = currentRoute,
+                        accent = state.theme.accentColor,
+                        onSelect = { go(it) }
+                    )
                 }
             }
         ) { innerPadding ->
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(c.background)
-                    .padding(bottom = innerPadding.calculateBottomPadding())
+                    .statusBarsPadding()
+                    .padding(innerPadding)
             ) {
-                when (selectedTab) {
-                    0 -> HomeTab(
-                        dsp = dspState,
-                        player = playerState,
-                        onOpenSettings = { showSettings = true },
-                        onGoPlayer = { selectedTab = 5 },
-                        onTogglePlay = playerVm::togglePlayPause,
-                        onNext = playerVm::skipNext
-                    )
-                    1 -> EqualizerTab(dsp = dspState)
-                    2 -> EffectsTab(dsp = dspState)
-                    3 -> PresetsTab(dsp = dspState)
-                    4 -> VisualizerTab(batterySaver = batterySaver)
-                    5 -> PlayerTab(
-                        state = playerState,
-                        onRequestPermission = { audioPermLauncher.launch(MediaStoreScanner.requiredPermission()) },
-                        onRefresh = playerVm::refreshLibrary,
-                        onPlayAt = playerVm::playTrackAt,
-                        onTogglePlay = playerVm::togglePlayPause,
-                        onNext = playerVm::skipNext,
-                        onPrev = playerVm::skipPrev,
-                        onSeek = playerVm::seekTo,
-                        onShuffle = playerVm::toggleShuffle,
-                        onRepeat = playerVm::toggleRepeatOne,
-                        onSpeed = playerVm::cycleSpeed
-                    )
+                NavHost(navController = navController, startDestination = "home") {
+                    composable("home") {
+                        HomeScreen(
+                            state = state,
+                            onNavigate = { go(it) },
+                            onTogglePlayPause = viewModel::mediaPlayPause,
+                            onSkipNext = viewModel::mediaNext
+                        )
+                    }
+                    composable("equalizer") {
+                        EqualizerScreen(
+                            state = state,
+                            onBack = { navController.popBackStack() },
+                            onToggleMaster = viewModel::toggleMaster,
+                            onSelectBandCount = viewModel::setBandCount,
+                            onBandGainChange = viewModel::setBandGain,
+                            onPreampChange = viewModel::setPreamp,
+                            onToggleBassBoost = viewModel::toggleBassBoost,
+                            onBassStrengthChange = viewModel::setBassBoostStrength,
+                            onToggleVirtualizer = viewModel::toggleVirtualizer,
+                            onVirtualizerStrengthChange = viewModel::setVirtualizerStrength,
+                            onReset = viewModel::resetEq,
+                            onSavePreset = viewModel::saveCustomPreset,
+                            onOpenPresets = { go("presets") }
+                        )
+                    }
+                    composable("visualizer") {
+                        VisualizerScreen(
+                            state = state,
+                            onBack = { navController.popBackStack() },
+                            onOpenSettings = { go("settings") },
+                            onModeChange = viewModel::setVisualizerMode,
+                            onHueChange = viewModel::setVisualizerHue,
+                            onSpeedChange = viewModel::setVisualizerSpeed,
+                            onSensitivityChange = viewModel::setVisualizerSensitivity
+                        )
+                    }
+                    composable("now_playing") {
+                        NowPlayingScreen(
+                            state = state,
+                            onBack = { navController.popBackStack() },
+                            onPlayPause = viewModel::mediaPlayPause,
+                            onNext = viewModel::mediaNext,
+                            onPrev = viewModel::mediaPrevious,
+                            onSeek = viewModel::mediaSeek,
+                            onToggleBassBoost = viewModel::toggleBassBoost,
+                            onOpenEq = { go("equalizer") }
+                        )
+                    }
+                    composable("tws") {
+                        TwsStudioScreen(
+                            state = state,
+                            onSelectQuickMode = viewModel::applyTwsQuickMode,
+                            onApplyTwsProfile = viewModel::applyTwsProfile,
+                            onOpenEq = { go("equalizer") }
+                        )
+                    }
+                    composable("themes") {
+                        CustomizationScreen(
+                            state = state,
+                            onUpdateTheme = viewModel::updateTheme
+                        )
+                    }
+                    composable("presets") {
+                        PresetsScreen(
+                            state = state,
+                            onBack = { navController.popBackStack() },
+                            onApplyPreset = viewModel::applyPreset,
+                            onCreateCustomPreset = viewModel::saveCustomPreset
+                        )
+                    }
+                    composable("settings") {
+                        SettingsScreen(
+                            state = state,
+                            onBack = { navController.popBackStack() },
+                            onToggleGlobalMix = viewModel::setGlobalMixFallback,
+                            onToggleLimiter = viewModel::toggleLimiter,
+                            onToggleAutoTws = viewModel::setAutoApplyTws,
+                            onTogglePersistentNotification = viewModel::setPersistentNotification,
+                            onExportJson = viewModel::exportBackupJson,
+                            onImportJson = viewModel::importBackupJson,
+                            onNavigate = { go(it) }
+                        )
+                    }
                 }
             }
+        }
+    }
+}
 
-            if (showSettings) {
-                ModalBottomSheet(
-                    onDismissRequest = { showSettings = false },
-                    containerColor = c.surfaceElevated
-                ) {
-                    SettingsSheetContent(
-                        surfaceMode = surfaceMode,
-                        accentPalette = accentPalette,
-                        batterySaver = batterySaver,
-                        onSurfaceChange = { surfaceMode = it },
-                        onAccentChange = { accentPalette = it },
-                        onBatterySaverChange = { batterySaver = it }
-                    )
-                }
+private data class NavTab(val route: String, val label: String, val icon: ImageVector)
+
+@Composable
+private fun SonoraBottomBar(
+    currentRoute: String,
+    accent: Color,
+    onSelect: (String) -> Unit
+) {
+    val tabs = listOf(
+        NavTab("home", "Home", Icons.Rounded.Home),
+        NavTab("equalizer", "EQ", Icons.Rounded.Equalizer),
+        NavTab("tws", "Studio", Icons.Rounded.Headphones),
+        NavTab("themes", "Themes", Icons.Rounded.Palette),
+        NavTab("settings", "Settings", Icons.Rounded.Settings)
+    )
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Color(0xEE08090E))
+            .border(0.8.dp, SonoraColors.Hairline)
+            .navigationBarsPadding()
+            .padding(horizontal = 8.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.SpaceAround,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        tabs.forEach { tab ->
+            val selected = currentRoute == tab.route
+            Column(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(14.dp))
+                    .clickable { onSelect(tab.route) }
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Icon(
+                    imageVector = tab.icon,
+                    contentDescription = tab.label,
+                    tint = if (selected) accent else SonoraColors.TextSecondary,
+                    modifier = Modifier.size(22.dp)
+                )
+                Text(
+                    text = tab.label,
+                    color = if (selected) Color.White else SonoraColors.TextSecondary,
+                    fontSize = 10.sp,
+                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
+                )
             }
         }
     }
