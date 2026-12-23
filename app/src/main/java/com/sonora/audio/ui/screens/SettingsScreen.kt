@@ -284,7 +284,7 @@ fun SettingsScreen(
                         restoreError = null
                         showBackupDialog = false
                     } else {
-                        restoreError = "Invalid JSON format. Must include a non-empty "gains" array."
+                        restoreError = "Invalid JSON format. Must include a non-empty \"gains\" array."
                     }
                 }) {
                     Text("Restore", color = accent)
