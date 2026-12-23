@@ -6,6 +6,8 @@ import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import android.service.notification.NotificationListenerService
 import com.sonora.audio.model.ExternalMediaState
@@ -17,7 +19,25 @@ object ExternalMediaRepository {
     private val _mediaState = MutableStateFlow(ExternalMediaState())
     val mediaState: StateFlow<ExternalMediaState> = _mediaState.asStateFlow()
 
+    private val mainHandler = Handler(Looper.getMainLooper())
     private var activeController: MediaController? = null
+    private var registeredCallbackController: MediaController? = null
+
+    private val controllerCallback = object : MediaController.Callback() {
+        override fun onMetadataChanged(metadata: MediaMetadata?) {
+            activeController?.let { updateFromController(it, true) }
+        }
+
+        override fun onPlaybackStateChanged(state: PlaybackState?) {
+            activeController?.let { updateFromController(it, true) }
+        }
+
+        override fun onSessionDestroyed() {
+            detachCallback()
+            activeController = null
+            _mediaState.value = ExternalMediaState(hasNotificationAccess = true)
+        }
+    }
 
     fun isNotificationAccessEnabled(context: Context): Boolean {
         val enabled = Settings.Secure.getString(
@@ -30,6 +50,8 @@ object ExternalMediaRepository {
     fun refreshSessions(context: Context) {
         val hasAccess = isNotificationAccessEnabled(context)
         if (!hasAccess) {
+            detachCallback()
+            activeController = null
             _mediaState.value = _mediaState.value.copy(hasNotificationAccess = false)
             return
         }
@@ -46,12 +68,29 @@ object ExternalMediaRepository {
             it.playbackState?.state == PlaybackState.STATE_PLAYING
         } ?: controllers?.firstOrNull()
 
+        if (chosen?.sessionToken != registeredCallbackController?.sessionToken) {
+            detachCallback()
+            if (chosen != null) {
+                runCatching {
+                    chosen.registerCallback(controllerCallback, mainHandler)
+                    registeredCallbackController = chosen
+                }
+            }
+        }
+
         activeController = chosen
         if (chosen == null) {
             _mediaState.value = ExternalMediaState(hasNotificationAccess = hasAccess)
             return
         }
         updateFromController(chosen, hasAccess)
+    }
+
+    private fun detachCallback() {
+        registeredCallbackController?.let { old ->
+            runCatching { old.unregisterCallback(controllerCallback) }
+        }
+        registeredCallbackController = null
     }
 
     private fun updateFromController(controller: MediaController, hasAccess: Boolean) {

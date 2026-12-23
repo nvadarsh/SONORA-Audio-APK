@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -448,6 +449,13 @@ private fun VerticalEqBandSlider(
             modifier = Modifier
                 .width(24.dp)
                 .height(132.dp)
+                .pointerInput(label) {
+                    detectTapGestures { offset ->
+                        val yRatio = (offset.y / size.height).coerceIn(0f, 1f)
+                        val newGain = (1f - yRatio) * 24f - 12f
+                        onGainChange((newGain * 2f).roundToInt() / 2f)
+                    }
+                }
                 .pointerInput(label) {
                     detectDragGestures { change, _ ->
                         change.consume()

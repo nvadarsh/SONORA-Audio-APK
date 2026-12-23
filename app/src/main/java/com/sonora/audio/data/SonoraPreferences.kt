@@ -79,6 +79,12 @@ class SonoraPreferences(private val context: Context) {
         val THEME_BG_INDEX = intPreferencesKey("theme_bg_index")
         val THEME_UI_STYLE = stringPreferencesKey("theme_ui_style")
         val THEME_BANNER_INDEX = intPreferencesKey("theme_banner_index")
+        val THEME_SHOW_HERO = booleanPreferencesKey("theme_show_hero")
+        val THEME_SHOW_EQ_STATUS = booleanPreferencesKey("theme_show_eq_status")
+        val THEME_SHOW_MINI_PLAYER = booleanPreferencesKey("theme_show_mini_player")
+        val THEME_COMPACT_GRID = booleanPreferencesKey("theme_compact_grid")
+        val THEME_CORNER_RADIUS = intPreferencesKey("theme_corner_radius")
+        val THEME_GLOW_INTENSITY = floatPreferencesKey("theme_glow_intensity")
         val PERSISTENT_NOTIFICATION = booleanPreferencesKey("persistent_notification")
     }
 
@@ -110,8 +116,8 @@ class SonoraPreferences(private val context: Context) {
             ?: UiStyleMode.DEFAULT
 
         val twsProfileId = prefs[Keys.SELECTED_TWS_PROFILE_ID]
-            ?.takeIf { id -> DefaultCatalog.twsProfiles.any { it.id == id } }
-            ?: DefaultCatalog.twsProfiles.first().id
+            ?.takeIf { id -> id.isEmpty() || DefaultCatalog.twsProfiles.any { it.id == id } }
+            ?: ""
 
         return PersistedSonoraSnapshot(
             masterEnabled = prefs[Keys.MASTER_ENABLED] ?: true,
@@ -125,10 +131,10 @@ class SonoraPreferences(private val context: Context) {
             virtualizerStrength = (prefs[Keys.VIRTUALIZER_STRENGTH] ?: 350).coerceIn(0, 1000),
             limiterEnabled = prefs[Keys.LIMITER_ENABLED] ?: true,
             loudnessGainMb = (prefs[Keys.LOUDNESS_GAIN_MB] ?: 0).coerceIn(0, 1000),
-            activePresetName = prefs[Keys.ACTIVE_PRESET_NAME] ?: "Custom",
+            activePresetName = prefs[Keys.ACTIVE_PRESET_NAME] ?: "Normal",
             customPresets = customPresets,
             selectedTwsProfileId = twsProfileId,
-            selectedTwsQuickMode = prefs[Keys.SELECTED_TWS_QUICK_MODE] ?: "Balanced",
+            selectedTwsQuickMode = prefs[Keys.SELECTED_TWS_QUICK_MODE] ?: "Normal",
             autoApplyTws = prefs[Keys.AUTO_APPLY_TWS] ?: true,
             visualizerMode = vizMode,
             visualizerHue = (prefs[Keys.VISUALIZER_HUE] ?: 210f).coerceIn(0f, 360f),
@@ -138,7 +144,13 @@ class SonoraPreferences(private val context: Context) {
                 accentHex = prefs[Keys.THEME_ACCENT_HEX] ?: 0xFFE2E8F0,
                 backgroundIndex = (prefs[Keys.THEME_BG_INDEX] ?: 0).coerceIn(0, 3),
                 uiStyle = uiStyle,
-                bannerStyleIndex = prefs[Keys.THEME_BANNER_INDEX] ?: 0
+                bannerStyleIndex = (prefs[Keys.THEME_BANNER_INDEX] ?: 0).coerceIn(0, 3),
+                showHeroBanner = prefs[Keys.THEME_SHOW_HERO] ?: true,
+                showEqStatusCard = prefs[Keys.THEME_SHOW_EQ_STATUS] ?: true,
+                showMiniPlayer = prefs[Keys.THEME_SHOW_MINI_PLAYER] ?: true,
+                compactQuickGrid = prefs[Keys.THEME_COMPACT_GRID] ?: false,
+                cardCornerRadiusDp = (prefs[Keys.THEME_CORNER_RADIUS] ?: 18).coerceIn(8, 28),
+                glowIntensity = (prefs[Keys.THEME_GLOW_INTENSITY] ?: 0.70f).coerceIn(0f, 1f)
             ),
             persistentNotification = prefs[Keys.PERSISTENT_NOTIFICATION] ?: true
         )
@@ -171,6 +183,12 @@ class SonoraPreferences(private val context: Context) {
             prefs[Keys.THEME_BG_INDEX] = state.theme.backgroundIndex
             prefs[Keys.THEME_UI_STYLE] = state.theme.uiStyle.name
             prefs[Keys.THEME_BANNER_INDEX] = state.theme.bannerStyleIndex
+            prefs[Keys.THEME_SHOW_HERO] = state.theme.showHeroBanner
+            prefs[Keys.THEME_SHOW_EQ_STATUS] = state.theme.showEqStatusCard
+            prefs[Keys.THEME_SHOW_MINI_PLAYER] = state.theme.showMiniPlayer
+            prefs[Keys.THEME_COMPACT_GRID] = state.theme.compactQuickGrid
+            prefs[Keys.THEME_CORNER_RADIUS] = state.theme.cardCornerRadiusDp
+            prefs[Keys.THEME_GLOW_INTENSITY] = state.theme.glowIntensity
             prefs[Keys.PERSISTENT_NOTIFICATION] = state.persistentNotification
         }
     }

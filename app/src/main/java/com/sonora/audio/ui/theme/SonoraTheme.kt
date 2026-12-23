@@ -1,17 +1,15 @@
 package com.sonora.audio.ui.theme
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -22,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -44,17 +43,32 @@ object SonoraColors {
     val CrownGold = Color(0xFFF5B731)
 }
 
+fun backgroundPaletteFor(index: Int): Triple<Color, Color, Color> = when (index) {
+    1 -> Triple(Color(0xFF12284E), Color(0xFF09142A), Color(0xFF040812)) // Midnight Blue
+    2 -> Triple(Color(0xFF331552), Color(0xFF170929), Color(0xFF08040E)) // Violet Haze
+    3 -> Triple(Color(0xFF0C3A36), Color(0xFF061E1D), Color(0xFF030B0B)) // Emerald Mist
+    else -> Triple(Color(0xFF1A1E29), Color(0xFF090B10), Color(0xFF040507)) // Obsidian
+}
+
+fun backgroundNameFor(index: Int): String = when (index) {
+    1 -> "Midnight"
+    2 -> "Violet"
+    3 -> "Emerald"
+    else -> "Obsidian"
+}
+
 @Composable
 fun SonoraTheme(
     themeConfig: ThemeConfig,
     content: @Composable () -> Unit
 ) {
     val accent = themeConfig.accentColor
+    val bgColor = if (themeConfig.uiStyle == UiStyleMode.AMOLED) Color.Black else SonoraColors.Obsidian
     val colors = darkColorScheme(
         primary = accent,
         onPrimary = Color(0xFF050507),
-        background = SonoraColors.Obsidian,
-        surface = SonoraColors.CardSurface,
+        background = bgColor,
+        surface = if (themeConfig.uiStyle == UiStyleMode.AMOLED) Color(0xFF050507) else SonoraColors.CardSurface,
         onBackground = SonoraColors.TextPrimary,
         onSurface = SonoraColors.TextPrimary,
         surfaceVariant = SonoraColors.CardSurfaceLight,
@@ -71,58 +85,126 @@ fun SonoraBackdrop(
     theme: ThemeConfig,
     content: @Composable BoxScope.() -> Unit
 ) {
-    val topGlow = when (theme.backgroundIndex) {
-        1 -> Color(0xFF131B2E)
-        2 -> Color(0xFF1B1429)
-        3 -> Color(0xFF0D1F22)
-        else -> Color(0xFF12151E)
-    }
-    val base = if (theme.uiStyle == UiStyleMode.AMOLED) Color.Black else SonoraColors.Obsidian
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(topGlow.copy(alpha = 0.55f), base, base)
+    val (topColor, midColor, botColor) = backgroundPaletteFor(theme.backgroundIndex)
+    val isAmoled = theme.uiStyle == UiStyleMode.AMOLED
+    val glow = theme.glowIntensity.coerceIn(0f, 1f)
+    val accent = theme.accentColor
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        if (isAmoled) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black)
+            )
+        } else {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(topColor, midColor, botColor)
+                        )
+                    )
+            )
+            // Ambient radial glows so background styles and Glass transparency clearly pop
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val orbColor = if (theme.backgroundIndex == 0) accent else topColor
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            orbColor.copy(alpha = (0.34f * glow).coerceAtLeast(0.08f)),
+                            Color.Transparent
+                        ),
+                        center = Offset(size.width * 0.85f, size.height * 0.14f),
+                        radius = size.width * 0.82f
+                    ),
+                    radius = size.width * 0.82f,
+                    center = Offset(size.width * 0.85f, size.height * 0.14f)
                 )
-            ),
-        content = content
-    )
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            accent.copy(alpha = (0.18f * glow)),
+                            Color.Transparent
+                        ),
+                        center = Offset(size.width * 0.12f, size.height * 0.62f),
+                        radius = size.width * 0.72f
+                    ),
+                    radius = size.width * 0.72f,
+                    center = Offset(size.width * 0.12f, size.height * 0.62f)
+                )
+            }
+        }
+        content()
+    }
 }
 
 @Composable
 fun GlassCard(
     modifier: Modifier = Modifier,
     theme: ThemeConfig = ThemeConfig(),
-    cornerRadius: Dp = 18.dp,
+    cornerRadius: Dp? = null,
     highlighted: Boolean = false,
     onClick: (() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit
 ) {
     val accent = theme.accentColor
-    val bgAlpha = when (theme.uiStyle) {
-        UiStyleMode.GLASS -> 0.52f
-        UiStyleMode.AMOLED -> 0.92f
-        UiStyleMode.NEON -> 0.78f
-        UiStyleMode.DEFAULT -> 0.84f
-    }
-    val borderColor = when {
-        highlighted -> accent.copy(alpha = 0.78f)
-        theme.uiStyle == UiStyleMode.NEON -> accent.copy(alpha = 0.42f)
-        else -> SonoraColors.Hairline
-    }
-    val shape = RoundedCornerShape(cornerRadius)
-    val baseMod = modifier
-        .clip(shape)
-        .background(
-            Brush.linearGradient(
-                listOf(
-                    SonoraColors.CardSurfaceLight.copy(alpha = bgAlpha),
-                    SonoraColors.CardSurface.copy(alpha = bgAlpha)
-                )
+    val glow = theme.glowIntensity.coerceIn(0f, 1f)
+    val resolvedRadius = cornerRadius ?: theme.cardCornerRadiusDp.coerceIn(8, 28).dp
+    val shape = RoundedCornerShape(resolvedRadius)
+
+    val bgBrush = when (theme.uiStyle) {
+        UiStyleMode.GLASS -> Brush.linearGradient(
+            listOf(
+                Color.White.copy(alpha = 0.16f + 0.06f * glow),
+                Color(0xFF141824).copy(alpha = 0.34f),
+                Color.White.copy(alpha = 0.06f)
             )
         )
-        .border(BorderStroke(1.dp, borderColor), shape)
+        UiStyleMode.NEON -> Brush.linearGradient(
+            listOf(
+                accent.copy(alpha = 0.16f * glow + 0.06f),
+                Color(0xFF0A0C14).copy(alpha = 0.90f),
+                Color(0xFF06070B).copy(alpha = 0.95f)
+            )
+        )
+        UiStyleMode.AMOLED -> Brush.linearGradient(
+            listOf(
+                Color(0xFF030305),
+                Color(0xFF000000)
+            )
+        )
+        UiStyleMode.DEFAULT -> Brush.linearGradient(
+            listOf(
+                SonoraColors.CardSurfaceLight.copy(alpha = 0.88f),
+                SonoraColors.CardSurface.copy(alpha = 0.88f)
+            )
+        )
+    }
+
+    val borderWidth = when {
+        theme.uiStyle == UiStyleMode.NEON && highlighted -> 1.8.dp
+        theme.uiStyle == UiStyleMode.NEON -> 1.3.dp
+        highlighted -> 1.4.dp
+        else -> 1.dp
+    }
+
+    val borderColor = when {
+        theme.uiStyle == UiStyleMode.NEON && highlighted -> accent
+        theme.uiStyle == UiStyleMode.NEON -> accent.copy(alpha = 0.45f + 0.30f * glow)
+        theme.uiStyle == UiStyleMode.GLASS && highlighted -> Color.White.copy(alpha = 0.82f)
+        theme.uiStyle == UiStyleMode.GLASS -> Color.White.copy(alpha = 0.32f)
+        theme.uiStyle == UiStyleMode.AMOLED && highlighted -> accent.copy(alpha = 0.85f)
+        theme.uiStyle == UiStyleMode.AMOLED -> Color(0xFF282C38)
+        highlighted -> accent.copy(alpha = 0.82f)
+        else -> SonoraColors.Hairline
+    }
+
+    val baseMod = modifier
+        .clip(shape)
+        .background(bgBrush)
+        .border(BorderStroke(borderWidth, borderColor), shape)
         .let { if (onClick != null) it.clickable { onClick() } else it }
 
     Box(modifier = baseMod, content = content)
@@ -165,20 +247,21 @@ fun PillTab(
             .clip(shape)
             .clickable { onClick() },
         shape = shape,
-        color = if (selected) accent.copy(alpha = 0.16f) else Color(0xFF11131A),
+        color = if (selected) accent.copy(alpha = 0.20f) else Color(0xFF11131A).copy(alpha = 0.82f),
         border = BorderStroke(
             width = 1.dp,
-            color = if (selected) accent.copy(alpha = 0.85f) else SonoraColors.Hairline
+            color = if (selected) accent.copy(alpha = 0.90f) else SonoraColors.Hairline
         )
     ) {
         Box(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
             contentAlignment = Alignment.Center
         ) {
             Text(
                 text = label,
                 color = if (selected) Color.White else SonoraColors.TextSecondary,
                 fontSize = 12.sp,
+                maxLines = 1,
                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
             )
         }

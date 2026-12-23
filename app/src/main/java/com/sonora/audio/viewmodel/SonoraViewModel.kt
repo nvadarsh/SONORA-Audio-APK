@@ -347,7 +347,28 @@ class SonoraViewModel(application: Application) : AndroidViewModel(application) 
         persistState(immediate = true)
     }
 
+    fun resetTwsToNormal() {
+        _uiState.update { state ->
+            state.copy(
+                selectedTwsProfileId = "",
+                selectedTwsQuickMode = "Normal",
+                bandGains = List(state.bandCount.count) { 0f },
+                preampDb = 0f,
+                bassBoostEnabled = false,
+                virtualizerEnabled = false,
+                loudnessGainMb = 0,
+                activePresetName = "Normal"
+            )
+        }
+        syncDspEngine()
+        persistState(immediate = true)
+    }
+
     fun applyTwsProfile(profile: TwsDeviceProfile) {
+        if (_uiState.value.selectedTwsProfileId == profile.id) {
+            resetTwsToNormal()
+            return
+        }
         _uiState.update { state ->
             val gains = resampleGains(profile.gains10Band, state.bandCount.count)
             state.copy(
@@ -366,6 +387,10 @@ class SonoraViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun applyTwsQuickMode(mode: String) {
+        if (mode == "Normal" || (_uiState.value.selectedTwsQuickMode == mode && _uiState.value.selectedTwsProfileId.isEmpty())) {
+            resetTwsToNormal()
+            return
+        }
         val base = when (mode) {
             "Bass Boost" -> listOf(5.5f, 4.5f, 3.0f, 1.0f, 0.0f, 0.0f, 1.0f, 1.5f, 2.0f, 2.0f)
             "Clear Vocals" -> listOf(-1.0f, -0.5f, 0.5f, 2.0f, 3.5f, 4.0f, 3.0f, 2.0f, 1.0f, 0.5f)
@@ -376,6 +401,7 @@ class SonoraViewModel(application: Application) : AndroidViewModel(application) 
                 selectedTwsQuickMode = mode,
                 bandGains = resampleGains(base, state.bandCount.count),
                 bassBoostEnabled = mode == "Bass Boost",
+                virtualizerEnabled = false,
                 activePresetName = "TWS • $mode"
             )
         }
@@ -408,17 +434,17 @@ class SonoraViewModel(application: Application) : AndroidViewModel(application) 
         persistState()
     }
 
-    fun updateTheme(accentHex: Long? = null, bgIndex: Int? = null, uiStyle: UiStyleMode? = null, bannerIndex: Int? = null) {
-        _uiState.update { state ->
-            state.copy(
-                theme = state.theme.copy(
-                    accentHex = accentHex ?: state.theme.accentHex,
-                    backgroundIndex = bgIndex ?: state.theme.backgroundIndex,
-                    uiStyle = uiStyle ?: state.theme.uiStyle,
-                    bannerStyleIndex = bannerIndex ?: state.theme.bannerStyleIndex
-                )
-            )
-        }
+    fun updateThemeConfig(transform: (ThemeConfig) -> ThemeConfig) {
+        _uiState.update { state -> state.copy(theme = transform(state.theme)) }
+        persistState(immediate = true)
+    }
+
+    fun resetThemeToDefault() {
+        _uiState.update { state -> state.copy(theme = ThemeConfig()) }
+        persistState(immediate = true)
+    }
+
+    fun saveThemeNow() {
         persistState(immediate = true)
     }
 
@@ -436,6 +462,12 @@ class SonoraViewModel(application: Application) : AndroidViewModel(application) 
             put("backgroundIndex", s.theme.backgroundIndex)
             put("uiStyle", s.theme.uiStyle.name)
             put("bannerStyleIndex", s.theme.bannerStyleIndex)
+            put("showHeroBanner", s.theme.showHeroBanner)
+            put("showEqStatusCard", s.theme.showEqStatusCard)
+            put("showMiniPlayer", s.theme.showMiniPlayer)
+            put("compactQuickGrid", s.theme.compactQuickGrid)
+            put("cardCornerRadiusDp", s.theme.cardCornerRadiusDp)
+            put("glowIntensity", s.theme.glowIntensity.toDouble())
         }
         val vizObj = JSONObject().apply {
             put("mode", s.visualizerMode.name)
@@ -445,7 +477,7 @@ class SonoraViewModel(application: Application) : AndroidViewModel(application) 
         }
         val obj = JSONObject().apply {
             put("app", "SONORA")
-            put("version", "1.1.0")
+            put("version", "1.2.0")
             put("masterEnabled", s.masterEnabled)
             put("globalMixFallback", s.globalMixFallback)
             put("preset", s.activePresetName)
@@ -488,7 +520,13 @@ class SonoraViewModel(application: Application) : AndroidViewModel(application) 
                 accentHex = themeObj.optLong("accentHex", current.theme.accentHex),
                 backgroundIndex = themeObj.optInt("backgroundIndex", current.theme.backgroundIndex).coerceIn(0, 3),
                 uiStyle = UiStyleMode.entries.firstOrNull { it.name == styleName } ?: current.theme.uiStyle,
-                bannerStyleIndex = themeObj.optInt("bannerStyleIndex", current.theme.bannerStyleIndex)
+                bannerStyleIndex = themeObj.optInt("bannerStyleIndex", current.theme.bannerStyleIndex).coerceIn(0, 3),
+                showHeroBanner = themeObj.optBoolean("showHeroBanner", current.theme.showHeroBanner),
+                showEqStatusCard = themeObj.optBoolean("showEqStatusCard", current.theme.showEqStatusCard),
+                showMiniPlayer = themeObj.optBoolean("showMiniPlayer", current.theme.showMiniPlayer),
+                compactQuickGrid = themeObj.optBoolean("compactQuickGrid", current.theme.compactQuickGrid),
+                cardCornerRadiusDp = themeObj.optInt("cardCornerRadiusDp", current.theme.cardCornerRadiusDp).coerceIn(8, 28),
+                glowIntensity = themeObj.optDouble("glowIntensity", current.theme.glowIntensity.toDouble()).toFloat().coerceIn(0f, 1f)
             )
         } else {
             current.theme
@@ -504,7 +542,7 @@ class SonoraViewModel(application: Application) : AndroidViewModel(application) 
             ?: current.presets.filter { it.isCustom }
 
         val twsId = obj.optString("selectedTwsProfileId", current.selectedTwsProfileId)
-            .takeIf { id -> DefaultCatalog.twsProfiles.any { it.id == id } }
+            .takeIf { id -> id.isEmpty() || DefaultCatalog.twsProfiles.any { it.id == id } }
             ?: current.selectedTwsProfileId
 
         val persistentNotif = obj.optBoolean("persistentNotification", current.persistentNotification)

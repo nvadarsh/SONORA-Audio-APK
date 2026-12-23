@@ -14,7 +14,7 @@ if [ -z "$(git config --global user.email)" ]; then
 fi
 
 git add .
-git commit -m "Initial build: SONORA Global Audio Enhancement Platform v1.0.0 Pro" || true
+git commit -m "Update v1.2.0: Fix Home banner, TWS Normal toggle, Customization tabs & styles, Visualizer slider, insets, dynamic receiver & media callback" || true
 
 if git remote get-url origin >/dev/null 2>&1; then
   echo "==> Pushing to existing origin..."
@@ -32,7 +32,7 @@ echo "==> Downloading APK to /sdcard/Download/SONORA ..."
 mkdir -p /sdcard/Download/SONORA
 gh run download --dir /sdcard/Download/SONORA || true
 APK_FOUND="$(find /sdcard/Download/SONORA -name '*.apk' | head -n 1 || true)"
-if [ -n "$APK_FOUND" ] && [ "$APK_FOUND" != "/sdcard/Download/SONORA/SONORA-v1.0.0-Pro.apk" ]; then
-  cp -f "$APK_FOUND" /sdcard/Download/SONORA/SONORA-v1.0.0-Pro.apk
+if [ -n "$APK_FOUND" ] && [ "$APK_FOUND" != "/sdcard/Download/SONORA/SONORA-v1.2.0-Pro.apk" ]; then
+  cp -f "$APK_FOUND" /sdcard/Download/SONORA/SONORA-v1.2.0-Pro.apk
 fi
-echo "Done! Check /sdcard/Download/SONORA/SONORA-v1.0.0-Pro.apk"
+echo "Done! Check /sdcard/Download/SONORA/SONORA-v1.2.0-Pro.apk"

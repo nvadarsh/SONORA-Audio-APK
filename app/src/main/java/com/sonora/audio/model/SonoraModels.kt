@@ -101,7 +101,13 @@ data class ThemeConfig(
     val accentHex: Long = 0xFFE2E8F0,
     val backgroundIndex: Int = 0,
     val uiStyle: UiStyleMode = UiStyleMode.DEFAULT,
-    val bannerStyleIndex: Int = 0
+    val bannerStyleIndex: Int = 0,
+    val showHeroBanner: Boolean = true,
+    val showEqStatusCard: Boolean = true,
+    val showMiniPlayer: Boolean = true,
+    val compactQuickGrid: Boolean = false,
+    val cardCornerRadiusDp: Int = 18,
+    val glowIntensity: Float = 0.70f
 ) {
     val accentColor: Color get() = Color(accentHex)
 }
@@ -120,11 +126,11 @@ data class SonoraUiState(
     val virtualizerStrength: Int = 350,
     val limiterEnabled: Boolean = true,
     val loudnessGainMb: Int = 0,
-    val activePresetName: String = "Custom",
+    val activePresetName: String = "Normal",
     val presets: List<AudioPreset> = DefaultCatalog.presets,
     val twsProfiles: List<TwsDeviceProfile> = DefaultCatalog.twsProfiles,
-    val selectedTwsProfileId: String = "nothing_ear_a",
-    val selectedTwsQuickMode: String = "Balanced",
+    val selectedTwsProfileId: String = "",
+    val selectedTwsQuickMode: String = "Normal",
     val autoApplyTws: Boolean = true,
     val connectedDevice: ConnectedAudioDevice = ConnectedAudioDevice(),
     val externalMedia: ExternalMediaState = ExternalMediaState(),

@@ -112,7 +112,7 @@ fun SettingsScreen(
                 Spacer(Modifier.width(14.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text("SONORA", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                    Text("v1.0.0 Pro", color = accent, fontSize = 12.sp)
+                    Text("v1.2.0 Pro", color = accent, fontSize = 12.sp)
                     Text("Premium Global Audio Experience", color = SonoraColors.TextSecondary, fontSize = 11.sp)
                 }
                 Icon(Icons.Rounded.ChevronRight, null, tint = SonoraColors.TextSecondary)
@@ -150,7 +150,7 @@ fun SettingsScreen(
                 }
                 SettingsDivider()
                 SettingsRow("About App", Icons.Rounded.Info) {
-                    Toast.makeText(context, "SONORA Global Audio Engine v1.0.0 Pro", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, "SONORA Global Audio Engine v1.2.0 Pro", Toast.LENGTH_SHORT).show()
                 }
                 SettingsDivider()
                 SettingsRow("Privacy Policy", Icons.Rounded.PrivacyTip) {

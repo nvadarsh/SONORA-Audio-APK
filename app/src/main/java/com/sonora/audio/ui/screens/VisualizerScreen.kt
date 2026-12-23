@@ -214,30 +214,45 @@ fun VisualizerScreen(
                     Text("Circular ${state.visualizerMode.label}", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 }
 
-                // Rainbow Color Slider
+                // Rainbow Color Slider (gradient layered directly behind Slider track)
                 Column {
                     Text("Color", color = SonoraColors.TextSecondary, fontSize = 12.sp)
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(6.dp)
-                            .clip(RoundedCornerShape(50))
-                            .background(
-                                Brush.horizontalGradient(
-                                    listOf(Color.Red, Color.Yellow, Color.Green, Color.Cyan, Color.Blue, Color.Magenta)
+                            .height(40.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 10.dp)
+                                .height(8.dp)
+                                .clip(RoundedCornerShape(50))
+                                .border(0.6.dp, Color.White.copy(alpha = 0.28f), RoundedCornerShape(50))
+                                .background(
+                                    Brush.horizontalGradient(
+                                        listOf(
+                                            Color.Red, Color.Yellow, Color.Green,
+                                            Color.Cyan, Color.Blue, Color.Magenta, Color.Red
+                                        )
+                                    )
                                 )
-                            )
-                    )
-                    Slider(
-                        value = state.visualizerHue,
-                        onValueChange = onHueChange,
-                        valueRange = 0f..360f,
-                        colors = SliderDefaults.colors(
-                            thumbColor = Color.White,
-                            activeTrackColor = Color.Transparent,
-                            inactiveTrackColor = Color.Transparent
                         )
-                    )
+                        Slider(
+                            value = state.visualizerHue,
+                            onValueChange = onHueChange,
+                            valueRange = 0f..360f,
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = SliderDefaults.colors(
+                                thumbColor = vizColor,
+                                activeTrackColor = Color.Transparent,
+                                inactiveTrackColor = Color.Transparent,
+                                activeTickColor = Color.Transparent,
+                                inactiveTickColor = Color.Transparent
+                            )
+                        )
+                    }
                 }
 
                 // Speed Slider

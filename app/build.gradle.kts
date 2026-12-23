@@ -12,8 +12,8 @@ android {
         applicationId = "com.sonora.audio"
         minSdk = 28
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0 Pro"
+        versionCode = 2
+        versionName = "1.2.0 Pro"
 
         vectorDrawables {
             useSupportLibrary = true

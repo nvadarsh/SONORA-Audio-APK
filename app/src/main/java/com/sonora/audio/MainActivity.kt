@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Equalizer
@@ -126,7 +125,6 @@ private fun SonoraAppShell(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .statusBarsPadding()
                     .padding(innerPadding)
             ) {
                 NavHost(navController = navController, startDestination = "home") {
@@ -183,13 +181,16 @@ private fun SonoraAppShell(
                             state = state,
                             onSelectQuickMode = viewModel::applyTwsQuickMode,
                             onApplyTwsProfile = viewModel::applyTwsProfile,
+                            onResetToNormal = viewModel::resetTwsToNormal,
                             onOpenEq = { go("equalizer") }
                         )
                     }
                     composable("themes") {
                         CustomizationScreen(
                             state = state,
-                            onUpdateTheme = viewModel::updateTheme
+                            onUpdateTheme = viewModel::updateThemeConfig,
+                            onResetTheme = viewModel::resetThemeToDefault,
+                            onSaveTheme = viewModel::saveThemeNow
                         )
                     }
                     composable("presets") {
