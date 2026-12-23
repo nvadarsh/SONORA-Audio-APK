@@ -1,0 +1,2 @@
+-keep class com.sonora.audio.player.SonoraPlaybackService { *; }
+-dontwarn androidx.media3.**
