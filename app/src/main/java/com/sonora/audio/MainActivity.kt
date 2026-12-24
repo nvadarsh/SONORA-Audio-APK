@@ -8,6 +8,13 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -103,10 +110,21 @@ private fun SonoraAppShell(
     val currentRoute = backStack?.destination?.route ?: "home"
     val showBottomBar = currentRoute in listOf("home", "equalizer", "tws", "themes", "settings")
 
-    fun go(route: String) {
+    val tabOrder = listOf("home", "equalizer", "tws", "themes", "settings")
+
+    fun goTab(route: String) {
         navController.navigate(route) {
+            popUpTo(navController.graph.startDestinationId) {
+                saveState = true
+            }
             launchSingleTop = true
+            restoreState = true
         }
+    }
+
+    fun go(route: String) {
+        if (route in tabOrder) goTab(route)
+        else navController.navigate(route) { launchSingleTop = true }
     }
 
     SonoraBackdrop(theme = state.theme) {
@@ -127,7 +145,60 @@ private fun SonoraAppShell(
                     .fillMaxSize()
                     .padding(innerPadding)
             ) {
-                NavHost(navController = navController, startDestination = "home") {
+                NavHost(
+                    navController = navController,
+                    startDestination = "home",
+                    enterTransition = {
+                        val fromIdx = tabOrder.indexOf(initialState.destination.route)
+                        val toIdx = tabOrder.indexOf(targetState.destination.route)
+                        if (fromIdx != -1 && toIdx != -1 && fromIdx != toIdx) {
+                            val dir = if (toIdx > fromIdx) AnimatedContentTransitionScope.SlideDirection.Start
+                                else AnimatedContentTransitionScope.SlideDirection.End
+                            slideIntoContainer(
+                                towards = dir,
+                                animationSpec = tween(260, easing = FastOutSlowInEasing),
+                                initialOffset = { (it * 0.22f).toInt() }
+                            ) + fadeIn(tween(220, easing = FastOutSlowInEasing)) +
+                                scaleIn(initialScale = 0.97f, animationSpec = tween(260, easing = FastOutSlowInEasing))
+                        } else {
+                            slideIntoContainer(
+                                towards = AnimatedContentTransitionScope.SlideDirection.Start,
+                                animationSpec = tween(250, easing = FastOutSlowInEasing),
+                                initialOffset = { (it * 0.18f).toInt() }
+                            ) + fadeIn(tween(210))
+                        }
+                    },
+                    exitTransition = {
+                        val fromIdx = tabOrder.indexOf(initialState.destination.route)
+                        val toIdx = tabOrder.indexOf(targetState.destination.route)
+                        if (fromIdx != -1 && toIdx != -1 && fromIdx != toIdx) {
+                            val dir = if (toIdx > fromIdx) AnimatedContentTransitionScope.SlideDirection.Start
+                                else AnimatedContentTransitionScope.SlideDirection.End
+                            slideOutOfContainer(
+                                towards = dir,
+                                animationSpec = tween(220, easing = FastOutSlowInEasing),
+                                targetOffset = { (it * 0.14f).toInt() }
+                            ) + fadeOut(tween(180)) +
+                                scaleOut(targetScale = 0.98f, animationSpec = tween(220))
+                        } else {
+                            fadeOut(tween(180)) + scaleOut(targetScale = 0.98f, animationSpec = tween(200))
+                        }
+                    },
+                    popEnterTransition = {
+                        slideIntoContainer(
+                            towards = AnimatedContentTransitionScope.SlideDirection.End,
+                            animationSpec = tween(250, easing = FastOutSlowInEasing),
+                            initialOffset = { (it * 0.18f).toInt() }
+                        ) + fadeIn(tween(210))
+                    },
+                    popExitTransition = {
+                        slideOutOfContainer(
+                            towards = AnimatedContentTransitionScope.SlideDirection.End,
+                            animationSpec = tween(220, easing = FastOutSlowInEasing),
+                            targetOffset = { (it * 0.20f).toInt() }
+                        ) + fadeOut(tween(180))
+                    }
+                ) {
                     composable("home") {
                         HomeScreen(
                             state = state,
@@ -146,6 +217,7 @@ private fun SonoraAppShell(
                             onToggleMaster = viewModel::toggleMaster,
                             onSelectBandCount = viewModel::setBandCount,
                             onBandGainChange = viewModel::setBandGain,
+                            onMorphGains = viewModel::setAllBandGains,
                             onPreampChange = viewModel::setPreamp,
                             onToggleBassBoost = viewModel::toggleBassBoost,
                             onBassStrengthChange = viewModel::setBassBoostStrength,
@@ -201,7 +273,9 @@ private fun SonoraAppShell(
                             state = state,
                             onBack = { navController.popBackStack() },
                             onApplyPreset = viewModel::applyPreset,
-                            onCreateCustomPreset = viewModel::saveCustomPreset
+                            onCreateCustomPreset = viewModel::saveCustomPreset,
+                            onExportShortCode = viewModel::exportShortPresetCode,
+                            onImportShortCode = viewModel::importShortPresetCode
                         )
                     }
                     composable("settings") {
@@ -258,6 +332,13 @@ private fun SonoraBottomBar(
                     .padding(horizontal = 12.dp, vertical = 4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
+                Box(
+                    modifier = Modifier
+                        .padding(bottom = 3.dp)
+                        .size(width = 18.dp, height = 2.5.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(if (selected) accent else Color.Transparent)
+                )
                 Icon(
                     imageVector = tab.icon,
                     contentDescription = tab.label,

@@ -77,6 +77,7 @@ fun EqualizerScreen(
     onToggleMaster: (Boolean) -> Unit,
     onSelectBandCount: (EqBandCount) -> Unit,
     onBandGainChange: (Int, Float) -> Unit,
+    onMorphGains: (List<Float>, String) -> Unit,
     onPreampChange: (Float) -> Unit,
     onToggleBassBoost: (Boolean) -> Unit,
     onBassStrengthChange: (Int) -> Unit,
@@ -88,6 +89,9 @@ fun EqualizerScreen(
 ) {
     val accent = state.theme.accentColor
     var showSaveDialog by remember { mutableStateOf(false) }
+    var useXyPad by remember { mutableStateOf(false) }
+    var xyX by remember { mutableStateOf(0.5f) }
+    var xyY by remember { mutableStateOf(0.5f) }
     var presetName by remember { mutableStateOf("") }
 
     Column(
@@ -190,8 +194,78 @@ fun EqualizerScreen(
             }
         }
 
-        // 3D Vertical Sliders Row
-        GlassCard(
+        // Mode Toggle: Sliders / XY Mood Morph Pad
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            PillTab(
+                label = "Sliders",
+                selected = !useXyPad,
+                accent = accent,
+                onClick = { useXyPad = false },
+                modifier = Modifier.weight(1f)
+            )
+            PillTab(
+                label = "XY Morph Pad",
+                selected = useXyPad,
+                accent = accent,
+                onClick = { useXyPad = true },
+                modifier = Modifier.weight(1f)
+            )
+        }
+
+        // 3D Vertical Sliders Row OR XY Mood Morph Pad
+        if (useXyPad) {
+            GlassCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(194.dp),
+                theme = state.theme
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(14.dp)
+                        .pointerInput(Unit) {
+                            detectTapGestures { offset ->
+                                val nx = (offset.x / size.width).coerceIn(0f, 1f)
+                                val ny = (offset.y / size.height).coerceIn(0f, 1f)
+                                xyX = nx; xyY = ny
+                                onMorphGains(computeXyMorphGains(nx, ny), "XY Morph")
+                            }
+                        }
+                        .pointerInput(Unit) {
+                            detectDragGestures { change, _ ->
+                                change.consume()
+                                val nx = (change.position.x / size.width).coerceIn(0f, 1f)
+                                val ny = (change.position.y / size.height).coerceIn(0f, 1f)
+                                xyX = nx; xyY = ny
+                                onMorphGains(computeXyMorphGains(nx, ny), "XY Morph")
+                            }
+                        }
+                ) {
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        // Subtle crosshair grid
+                        drawLine(Color.White.copy(alpha = 0.14f), Offset(size.width / 2f, 0f), Offset(size.width / 2f, size.height), 1f)
+                        drawLine(Color.White.copy(alpha = 0.14f), Offset(0f, size.height / 2f), Offset(size.width, size.height / 2f), 1f)
+                        // Glowing metallic puck
+                        val px = xyX * size.width
+                        val py = xyY * size.height
+                        drawMetallicKnob(
+                            center = Offset(px, py),
+                            radius = 15f,
+                            accent = accent,
+                            glowAlpha = 0.48f
+                        )
+                    }
+                    Text("Warm", color = SonoraColors.TextSecondary, fontSize = 10.sp, modifier = Modifier.align(Alignment.TopStart))
+                    Text("Vocal Clear", color = SonoraColors.TextSecondary, fontSize = 10.sp, modifier = Modifier.align(Alignment.TopEnd))
+                    Text("Bass Heavy", color = SonoraColors.TextSecondary, fontSize = 10.sp, modifier = Modifier.align(Alignment.BottomStart))
+                    Text("Airy Bright", color = SonoraColors.TextSecondary, fontSize = 10.sp, modifier = Modifier.align(Alignment.BottomEnd))
+                }
+            }
+        } else GlassCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(194.dp),
@@ -607,5 +681,17 @@ private fun EqActionCircle(
         )
         Spacer(Modifier.height(5.dp))
         Text(label, color = SonoraColors.TextSecondary, fontSize = 11.sp)
+    }
+}
+
+private fun computeXyMorphGains(x: Float, y: Float): List<Float> {
+    val warm = listOf(4.5f, 3.5f, 2.0f, 1.0f, 0.0f, -1.0f, -1.5f, -2.5f, -3.5f, -4.0f)
+    val vocal = listOf(-2.0f, -1.5f, -0.5f, 1.5f, 3.5f, 4.5f, 3.5f, 1.5f, 0.5f, 0.0f)
+    val bass = listOf(7.5f, 6.0f, 4.0f, 1.5f, 0.0f, -0.5f, 0.5f, 1.0f, 1.5f, 1.5f)
+    val airy = listOf(-1.0f, -0.5f, 0.0f, 0.5f, 1.0f, 2.0f, 3.5f, 5.0f, 6.0f, 6.5f)
+    return List(10) { i ->
+        val top = warm[i] * (1f - x) + vocal[i] * x
+        val bot = bass[i] * (1f - x) + airy[i] * x
+        (top * (1f - y) + bot * y).coerceIn(-12f, 12f)
     }
 }

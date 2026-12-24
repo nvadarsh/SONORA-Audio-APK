@@ -221,10 +221,60 @@ object DefaultCatalog {
             name = "Lo-Fi Spatial",
             subtitle = "Warm & Wide",
             category = PresetCategory.MUSIC,
-            gains10Band = listOf(2.5f, 3.0f, 2.0f, 1.0f, 0.5f, -0.5f, -1.0f, 0.5f, 1.5f, 1.0f),
+            gains10Band = listOf(6.0f, 4.5f, 3.0f, 1.5f, 0.0f, -1.5f, -2.5f, -4.0f, -5.0f, -6.0f),
+            preampDb = -0.5f,
+            bassBoost = 320,
+            virtualizer = 480
+        ),
+        AudioPreset(
+            id = "night",
+            name = "Night",
+            subtitle = "Low-Vol Clarity",
+            category = PresetCategory.MOVIES,
+            gains10Band = listOf(-2.0f, -1.5f, -0.5f, 1.0f, 2.5f, 3.0f, 2.0f, 0.5f, -1.0f, -2.0f),
+            preampDb = 1.0f,
+            bassBoost = 0,
+            virtualizer = 220
+        ),
+        AudioPreset(
+            id = "acoustic",
+            name = "Acoustic",
+            subtitle = "Natural Strings",
+            category = PresetCategory.MUSIC,
+            gains10Band = listOf(1.5f, 2.0f, 1.5f, 0.5f, 0.5f, 1.0f, 2.0f, 2.5f, 3.0f, 2.5f),
             preampDb = 0f,
-            bassBoost = 300,
-            virtualizer = 450
+            bassBoost = 120,
+            virtualizer = 260
+        ),
+        AudioPreset(
+            id = "treble_air",
+            name = "Treble Air",
+            subtitle = "Open Sparkle",
+            category = PresetCategory.MUSIC,
+            gains10Band = listOf(-0.5f, 0.0f, 0.0f, 0.0f, 0.5f, 1.5f, 3.0f, 4.5f, 5.5f, 6.0f),
+            preampDb = -0.5f,
+            bassBoost = 0,
+            virtualizer = 350
+        ),
+        AudioPreset(
+            id = "deep_sub",
+            name = "Deep Sub",
+            subtitle = "Sub-Bass Punch",
+            category = PresetCategory.MUSIC,
+            gains10Band = listOf(8.0f, 6.5f, 4.0f, 1.0f, -0.5f, -1.0f, 0.0f, 1.0f, 1.5f, 1.5f),
+            preampDb = -2.0f,
+            bassBoost = 800,
+            virtualizer = 180
+        ),
+        AudioPreset(
+            id = "podcast",
+            name = "Podcast",
+            subtitle = "Voice Focus",
+            category = PresetCategory.MOVIES,
+            gains10Band = listOf(-4.0f, -3.0f, -1.5f, 0.5f, 2.5f, 4.0f, 3.5f, 2.0f, 0.0f, -1.5f),
+            preampDb = 0.5f,
+            bassBoost = 0,
+            virtualizer = 0
         )
     )
 

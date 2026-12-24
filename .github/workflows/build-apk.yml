@@ -30,19 +30,19 @@ jobs:
         run: gradle assembleDebug --no-daemon
 
       - name: Rename APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk SONORA-v1.3.0-Pro.apk
+        run: cp app/build/outputs/apk/debug/app-debug.apk SONORA-v1.5.0-Pro.apk
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v7
         with:
-          name: SONORA-v1.3.0-Pro-APK
-          path: SONORA-v1.3.0-Pro.apk
+          name: SONORA-v1.5.0-Pro-APK
+          path: SONORA-v1.5.0-Pro.apk
 
       - name: Publish Latest Release
         uses: softprops/action-gh-release@v3
         with:
           tag_name: latest
-          name: SONORA Global Audio v1.3.0 Pro
-          files: SONORA-v1.3.0-Pro.apk
+          name: SONORA Global Audio v1.5.0 Pro
+          files: SONORA-v1.5.0-Pro.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

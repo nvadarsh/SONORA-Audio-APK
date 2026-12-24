@@ -338,37 +338,27 @@ fun BeveledIconMedallion(
         .let { if (onClick != null) it.clickable { onClick() } else it }
 
     Box(modifier = mod, contentAlignment = Alignment.Center) {
-        // Concave dark inner well
+        // Concave dark inner well — strictly centered icon with balanced symmetric rim
         Box(
             modifier = Modifier
                 .size(size - 6.dp)
                 .clip(CircleShape)
                 .background(
                     Brush.radialGradient(
-                        colors = listOf(Color(0xFF202634), Color(0xFF0C0F16))
+                        colors = listOf(Color(0xFF222838), Color(0xFF0C0F16))
                     )
                 )
                 .drawBehind {
-                    // Subtle upper-left specular glint
                     drawArc(
-                        color = Color.White.copy(alpha = 0.24f),
+                        color = Color.White.copy(alpha = 0.22f),
                         startAngle = 205f,
                         sweepAngle = 110f,
                         useCenter = false,
-                        style = Stroke(width = 2f, cap = StrokeCap.Round)
+                        style = Stroke(width = 1.8f, cap = StrokeCap.Round)
                     )
                 },
             contentAlignment = Alignment.Center
         ) {
-            // Soft etched shadow behind icon glyph for 3D embossed depth
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = Color.Black.copy(alpha = 0.65f),
-                modifier = Modifier
-                    .size(iconSize)
-                    .offset(x = 0.8.dp, y = 1.1.dp)
-            )
             Icon(
                 imageVector = icon,
                 contentDescription = null,

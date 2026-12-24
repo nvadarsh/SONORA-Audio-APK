@@ -23,6 +23,11 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowBackIosNew
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
+import android.widget.Toast
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -62,12 +67,18 @@ fun PresetsScreen(
     state: SonoraUiState,
     onBack: () -> Unit,
     onApplyPreset: (AudioPreset) -> Unit,
-    onCreateCustomPreset: (String, PresetCategory) -> Unit
+    onCreateCustomPreset: (String, PresetCategory) -> Unit,
+    onExportShortCode: () -> String,
+    onImportShortCode: (String) -> Boolean
 ) {
     val accent = state.theme.accentColor
     var selectedCategory by remember { mutableStateOf(PresetCategory.ALL) }
     var showCreateDialog by remember { mutableStateOf(false) }
     var newName by remember { mutableStateOf("") }
+    var showShareDialog by remember { mutableStateOf(false) }
+    var shareCodeInput by remember { mutableStateOf("") }
+    val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
 
     val filtered = state.presets.filter {
         selectedCategory == PresetCategory.ALL || it.category == selectedCategory
@@ -86,6 +97,9 @@ fun PresetsScreen(
                 Icon(Icons.Rounded.ArrowBackIosNew, "Back", tint = Color.White, modifier = Modifier.size(18.dp))
             }
             Text("Presets", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            IconButton(onClick = { shareCodeInput = onExportShortCode(); showShareDialog = true }, modifier = Modifier.size(34.dp)) {
+                Icon(Icons.Rounded.Share, "Share Code", tint = accent, modifier = Modifier.size(20.dp))
+            }
             Icon(Icons.Rounded.Search, null, tint = Color.White)
         }
 
@@ -201,6 +215,57 @@ fun PresetsScreen(
             Text("Create Custom Preset", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         }
         Spacer(Modifier.height(10.dp))
+    }
+
+    if (showShareDialog) {
+        AlertDialog(
+            onDismissRequest = { showShareDialog = false },
+            containerColor = Color(0xFF141720),
+            title = { Text("Share Preset Code", color = Color.White) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "Copy this one-line code to share your curve on Discord, or paste a friend's SONORA1 code below.",
+                        color = SonoraColors.TextSecondary,
+                        fontSize = 12.sp
+                    )
+                    OutlinedTextField(
+                        value = shareCodeInput,
+                        onValueChange = { shareCodeInput = it },
+                        singleLine = false,
+                        maxLines = 3,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(onClick = {
+                            val code = onExportShortCode()
+                            shareCodeInput = code
+                            clipboard.setText(AnnotatedString(code))
+                            Toast.makeText(context, "Preset code copied!", Toast.LENGTH_SHORT).show()
+                        }) { Text("Copy Current", color = accent) }
+                        TextButton(onClick = {
+                            val pasted = clipboard.getText()?.text.orEmpty()
+                            if (pasted.isNotBlank()) shareCodeInput = pasted
+                        }) { Text("Paste", color = Color.White) }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    if (onImportShortCode(shareCodeInput)) {
+                        Toast.makeText(context, "Preset code applied!", Toast.LENGTH_SHORT).show()
+                        showShareDialog = false
+                    } else {
+                        Toast.makeText(context, "Invalid SONORA1 preset code", Toast.LENGTH_SHORT).show()
+                    }
+                }) { Text("Apply Code", color = accent) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showShareDialog = false }) {
+                    Text("Close", color = SonoraColors.TextSecondary)
+                }
+            }
+        )
     }
 
     if (showCreateDialog) {
@@ -547,6 +612,113 @@ private fun DrawScope.drawPresetVectorArt(presetId: String, accent: Color) {
             drawCircle(Color(0xFF14121E), w * 0.16f, c)
             drawCircle(Color(0xFFFBBF24), w * 0.055f, c)
             drawCircle(Color(0xFF0A0A10), w * 0.018f, c)
+        }
+
+        "night" -> {
+            // Crescent moon glow with calm horizontal waves
+            val c = Offset(w * 0.74f, h * 0.34f)
+            drawCircle(
+                brush = Brush.radialGradient(
+                    listOf(Color(0xFF818CF8).copy(alpha = 0.34f), Color.Transparent),
+                    center = c,
+                    radius = w * 0.42f
+                ),
+                radius = w * 0.42f,
+                center = c
+            )
+            drawCircle(Color(0xFFE0E7FF), w * 0.14f, c)
+            drawCircle(Color(0xFF0A0D16), w * 0.12f, Offset(c.x + w * 0.055f, c.y - w * 0.035f))
+            drawLine(Color(0xFF818CF8).copy(alpha = 0.45f), Offset(w * 0.46f, h * 0.64f), Offset(w * 0.88f, h * 0.64f), strokeWidth = 3f, cap = StrokeCap.Round)
+            drawLine(Color(0xFFE0E7FF).copy(alpha = 0.35f), Offset(w * 0.56f, h * 0.74f), Offset(w * 0.86f, h * 0.74f), strokeWidth = 2.2f, cap = StrokeCap.Round)
+        }
+
+        "acoustic" -> {
+            // Warm wooden soundhole + crisp guitar strings
+            val c = Offset(w * 0.74f, h * 0.46f)
+            drawCircle(
+                brush = Brush.radialGradient(
+                    listOf(Color(0xFFF59E0B).copy(alpha = 0.28f), Color.Transparent),
+                    center = c,
+                    radius = w * 0.44f
+                ),
+                radius = w * 0.44f,
+                center = c
+            )
+            drawCircle(Color(0xFF1C1917), w * 0.20f, c)
+            drawCircle(Color(0xFFFBBF24).copy(alpha = 0.70f), w * 0.22f, c, style = Stroke(width = 3f))
+            drawCircle(Color(0xFFFDE68A).copy(alpha = 0.40f), w * 0.25f, c, style = Stroke(width = 1.4f))
+            for (i in -2..2) {
+                val y = c.y + i * 7f
+                drawLine(Color.White.copy(alpha = 0.55f), Offset(w * 0.42f, y), Offset(w * 0.96f, y), strokeWidth = 1.2f)
+            }
+        }
+
+        "treble_air" -> {
+            // Rising airy cyan-white sparkle arcs
+            val c = Offset(w * 0.74f, h * 0.44f)
+            drawCircle(
+                brush = Brush.radialGradient(
+                    listOf(Color(0xFF38BDF8).copy(alpha = 0.34f), Color.Transparent),
+                    center = c,
+                    radius = w * 0.46f
+                ),
+                radius = w * 0.46f,
+                center = c
+            )
+            listOf(0.14f, 0.23f, 0.32f).forEachIndexed { i, rf ->
+                drawArc(
+                    color = Color.White.copy(alpha = 0.70f - i * 0.18f),
+                    startAngle = 210f,
+                    sweepAngle = 120f,
+                    useCenter = false,
+                    topLeft = Offset(c.x - w * rf, c.y - w * rf),
+                    size = Size(w * rf * 2f, w * rf * 2f),
+                    style = Stroke(width = 2.6f, cap = StrokeCap.Round)
+                )
+            }
+            drawCircle(Color.White, 5f, c)
+        }
+
+        "deep_sub" -> {
+            // Heavy concentric subwoofer cone pulse rings
+            val c = Offset(w * 0.72f, h * 0.44f)
+            drawCircle(
+                brush = Brush.radialGradient(
+                    listOf(Color(0xFF2563EB).copy(alpha = 0.46f), Color.Transparent),
+                    center = c,
+                    radius = w * 0.48f
+                ),
+                radius = w * 0.48f,
+                center = c
+            )
+            drawCircle(Color(0xFF0B1020), w * 0.28f, c)
+            drawCircle(Color(0xFF60A5FA).copy(alpha = 0.65f), w * 0.28f, c, style = Stroke(width = 4f))
+            drawCircle(Color(0xFF1E293B), w * 0.16f, c)
+            drawCircle(Color(0xFFE2E8F0).copy(alpha = 0.72f), w * 0.11f, c, style = Stroke(width = 2f))
+        }
+
+        "podcast" -> {
+            // Clean minimalist speech waveform rings
+            val c = Offset(w * 0.72f, h * 0.42f)
+            drawCircle(
+                brush = Brush.radialGradient(
+                    listOf(Color(0xFF4ADE80).copy(alpha = 0.28f), Color.Transparent),
+                    center = c,
+                    radius = w * 0.42f
+                ),
+                radius = w * 0.42f,
+                center = c
+            )
+            listOf(18f, 34f, 48f, 30f, 16f).forEachIndexed { i, bh ->
+                val x = w * 0.56f + i * 18f
+                drawLine(
+                    brush = Brush.verticalGradient(listOf(Color.White, Color(0xFF4ADE80))),
+                    start = Offset(x, c.y - bh * 0.5f),
+                    end = Offset(x, c.y + bh * 0.5f),
+                    strokeWidth = 6f,
+                    cap = StrokeCap.Round
+                )
+            }
         }
 
         else -> {

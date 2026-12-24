@@ -26,6 +26,12 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.HorizontalRule
+import androidx.compose.material.icons.rounded.NightsStay
+import androidx.compose.material.icons.rounded.Headset
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Air
+import androidx.compose.material.icons.rounded.Speaker
+import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Search
@@ -235,12 +241,18 @@ fun TwsStudioScreen(
 
         when (selectedTab) {
             0 -> {
-                // Quick 2x2 Mode Grid (Normal / Balanced / Bass Boost / Clear Vocals)
+                // Quick Sound Signatures Grid (2x5)
                 val modes = listOf(
                     Triple("Normal", "Flat / Off", Icons.Rounded.HorizontalRule),
                     Triple("Balanced", "Light V-Lift", Icons.Rounded.GraphicEq),
                     Triple("Bass Boost", "Deep Punch", Icons.Rounded.Equalizer),
-                    Triple("Clear Vocals", "Crisp Mids", Icons.Rounded.RecordVoiceOver)
+                    Triple("Clear Vocals", "Crisp Mids", Icons.Rounded.RecordVoiceOver),
+                    Triple("Night", "Low-Vol Soft", Icons.Rounded.NightsStay),
+                    Triple("Lo-Fi", "Warm Slope", Icons.Rounded.Headset),
+                    Triple("Acoustic", "Natural Air", Icons.Rounded.MusicNote),
+                    Triple("Treble Air", "Wide Sparkle", Icons.Rounded.Air),
+                    Triple("Deep Sub", "Heavy Sub", Icons.Rounded.Speaker),
+                    Triple("Podcast", "Voice Focus", Icons.Rounded.Mic)
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     modes.chunked(2).forEach { pair ->

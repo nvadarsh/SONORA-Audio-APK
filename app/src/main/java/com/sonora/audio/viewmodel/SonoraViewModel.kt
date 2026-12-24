@@ -237,6 +237,51 @@ class SonoraViewModel(application: Application) : AndroidViewModel(application) 
         persistState(immediate = true)
     }
 
+    fun setAllBandGains(gains: List<Float>, label: String = "XY Morph") {
+        _uiState.update { state ->
+            val resampled = resampleGains(gains, state.bandCount.count)
+            state.copy(bandGains = resampled, activePresetName = label)
+        }
+        syncDspEngine()
+        persistState()
+    }
+
+    fun exportShortPresetCode(): String {
+        val s = _uiState.value
+        val g10 = resampleGains(s.bandGains, 10)
+        val gStr = g10.joinToString(",") { ((it * 10f).toInt() / 10f).toString() }
+        val bass = if (s.bassBoostEnabled) s.bassBoostStrength else 0
+        val virt = if (s.virtualizerEnabled) s.virtualizerStrength else 0
+        val pre = ((s.preampDb * 10f).toInt() / 10f)
+        return "SONORA1:$gStr:$pre:$bass:$virt"
+    }
+
+    fun importShortPresetCode(raw: String): Boolean = runCatching {
+        val clean = raw.trim()
+        if (!clean.startsWith("SONORA1:")) return false
+        val parts = clean.removePrefix("SONORA1:").split(":")
+        if (parts.isEmpty()) return false
+        val gains = parts[0].split(",").map { it.trim().toFloat().coerceIn(-12f, 12f) }
+        if (gains.isEmpty()) return false
+        val pre = parts.getOrNull(1)?.toFloatOrNull()?.coerceIn(-12f, 12f) ?: 0f
+        val bass = parts.getOrNull(2)?.toIntOrNull()?.coerceIn(0, 1000) ?: 0
+        val virt = parts.getOrNull(3)?.toIntOrNull()?.coerceIn(0, 1000) ?: 0
+        _uiState.update { state ->
+            state.copy(
+                bandGains = resampleGains(gains, state.bandCount.count),
+                preampDb = pre,
+                bassBoostEnabled = bass > 0,
+                bassBoostStrength = bass.coerceAtLeast(250),
+                virtualizerEnabled = virt > 0,
+                virtualizerStrength = virt.coerceAtLeast(200),
+                activePresetName = "Shared Code"
+            )
+        }
+        syncDspEngine()
+        persistState(immediate = true)
+        true
+    }.getOrDefault(false)
+
     fun setBandGain(index: Int, gainDb: Float) {
         _uiState.update { state ->
             val mutable = state.bandGains.toMutableList()
@@ -394,14 +439,24 @@ class SonoraViewModel(application: Application) : AndroidViewModel(application) 
         val base = when (mode) {
             "Bass Boost" -> listOf(5.5f, 4.5f, 3.0f, 1.0f, 0.0f, 0.0f, 1.0f, 1.5f, 2.0f, 2.0f)
             "Clear Vocals" -> listOf(-1.0f, -0.5f, 0.5f, 2.0f, 3.5f, 4.0f, 3.0f, 2.0f, 1.0f, 0.5f)
+            "Night" -> listOf(-2.0f, -1.5f, -0.5f, 1.0f, 2.5f, 3.0f, 2.0f, 0.5f, -1.0f, -2.0f)
+            "Lo-Fi" -> listOf(6.0f, 4.5f, 3.0f, 1.5f, 0.0f, -1.5f, -2.5f, -4.0f, -5.0f, -6.0f)
+            "Acoustic" -> listOf(1.5f, 2.0f, 1.5f, 0.5f, 0.5f, 1.0f, 2.0f, 2.5f, 3.0f, 2.5f)
+            "Treble Air" -> listOf(-0.5f, 0.0f, 0.0f, 0.0f, 0.5f, 1.5f, 3.0f, 4.5f, 5.5f, 6.0f)
+            "Deep Sub" -> listOf(8.0f, 6.5f, 4.0f, 1.0f, -0.5f, -1.0f, 0.0f, 1.0f, 1.5f, 1.5f)
+            "Podcast" -> listOf(-4.0f, -3.0f, -1.5f, 0.5f, 2.5f, 4.0f, 3.5f, 2.0f, 0.0f, -1.5f)
             else -> listOf(1.5f, 1.0f, 0.5f, 0.0f, 0.5f, 1.0f, 1.5f, 1.5f, 1.0f, 1.0f)
         }
+        val useBass = mode == "Bass Boost" || mode == "Deep Sub" || mode == "Lo-Fi"
+        val useVirt = mode == "Lo-Fi" || mode == "Night" || mode == "Acoustic" || mode == "Treble Air"
         _uiState.update { state ->
             state.copy(
                 selectedTwsQuickMode = mode,
                 bandGains = resampleGains(base, state.bandCount.count),
-                bassBoostEnabled = mode == "Bass Boost",
-                virtualizerEnabled = false,
+                bassBoostEnabled = useBass,
+                bassBoostStrength = if (mode == "Deep Sub") 800 else if (mode == "Bass Boost") 650 else if (mode == "Lo-Fi") 320 else state.bassBoostStrength,
+                virtualizerEnabled = useVirt,
+                virtualizerStrength = if (mode == "Lo-Fi") 480 else if (mode == "Treble Air") 350 else 240,
                 activePresetName = "TWS • $mode"
             )
         }
@@ -477,7 +532,7 @@ class SonoraViewModel(application: Application) : AndroidViewModel(application) 
         }
         val obj = JSONObject().apply {
             put("app", "SONORA")
-            put("version", "1.3.0")
+            put("version", "1.5.0")
             put("masterEnabled", s.masterEnabled)
             put("globalMixFallback", s.globalMixFallback)
             put("preset", s.activePresetName)

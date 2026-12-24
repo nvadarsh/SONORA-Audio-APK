@@ -306,16 +306,40 @@ fun HomeScreen(
                     }
                     Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                text = state.externalMedia.title,
+                                color = Color.White,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false)
+                            )
+                            val shortSource = state.externalMedia.sourceApp
+                                .replace("YouTube Music", "YT Music")
+                                .replace("Global Engine Ready", "Ready")
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(50))
+                                    .background(accent.copy(alpha = 0.16f))
+                                    .border(0.7.dp, accent.copy(alpha = 0.48f), RoundedCornerShape(50))
+                                    .padding(horizontal = 6.dp, vertical = 1.dp)
+                            ) {
+                                Text(
+                                    text = shortSource,
+                                    color = accent,
+                                    fontSize = 9.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1
+                                )
+                            }
+                        }
                         Text(
-                            text = state.externalMedia.title,
-                            color = Color.White,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = "${state.externalMedia.artist} • ${state.externalMedia.sourceApp}",
+                            text = state.externalMedia.artist,
                             color = SonoraColors.TextSecondary,
                             fontSize = 11.sp,
                             maxLines = 1,
@@ -546,9 +570,9 @@ private fun DrawScope.drawStudioHeadphonesVector(accent: Color) {
     val h = size.height
 
     // Outer Headband Arch (dark leather + chrome rim highlight)
-    val bandLeft = w * 0.16f
+    val bandLeft = w * 0.18f
     val bandTop = h * 0.10f
-    val bandSize = Size(w * 0.68f, h * 0.66f)
+    val bandSize = Size(w * 0.64f, h * 0.64f)
     drawArc(
         color = Color(0xFF0A0D14),
         startAngle = 190f,
